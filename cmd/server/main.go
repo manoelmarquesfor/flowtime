@@ -26,22 +26,11 @@ import (
 )
 
 const (
-	TEMP string = "./temp"
-
 	HEADERTIMEOUT time.Duration = 10 * time.Second
-	PERMISSAO     os.FileMode   = 0o755
 )
-
-func carregarInit() {
-	err := os.MkdirAll(TEMP, PERMISSAO)
-	if errors.Is(err, os.ErrExist) {
-		log.Println("Diretório temporário já existe.")
-	}
-}
 
 func main() {
 	log.Println("Iniciando o servidor...")
-	carregarInit()
 
 	config, err := config.LoadConfig()
 	if err != nil {
@@ -92,6 +81,7 @@ func setupServer(config *config.Config) *http.Server {
 	web.Setup(router)
 
 	router.Route("/api", func(api chi.Router) {
+		setupHealthCheckRouter(api)
 		setupRouterAuth(api, database)
 		setupRouterUsuario(api, database, validateSessaoMiddleware)
 		setupRouterFeriado(api, database, validateSessaoMiddleware)
@@ -149,4 +139,10 @@ func setupRouterColaborador(
 	colaboradorHandler := colaborador.NewHandler(colaboradorService)
 
 	colaboradorHandler.RegisterRoutes(router, validateSessaoMiddleware)
+}
+
+func setupHealthCheckRouter(router chi.Router) {
+	router.Get("/health", func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	})
 }

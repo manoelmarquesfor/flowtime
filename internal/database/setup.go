@@ -1,13 +1,21 @@
 package database
 
 import (
+	"path"
+
 	"github/manoelmarquesfor/flowtime/internal/config"
+	"github/manoelmarquesfor/flowtime/internal/constantes"
 
 	"github.com/jmoiron/sqlx"
 )
 
 func Setup(config *config.Config) (*sqlx.DB, error) {
-	database, err := Conect(config.Database.Name)
+	pathDatabase := path.Join(
+		constantes.DiretorioPathDatabase,
+		config.Database.Name,
+	)
+
+	database, err := Conect(pathDatabase)
 	if err != nil {
 		return nil, err
 	}

@@ -1,0 +1,4 @@
+
+GET {{url}}/api/health
+Content-Type: application/json
+
