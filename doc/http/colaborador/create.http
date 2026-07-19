@@ -1,5 +1,5 @@
-@port = 8000
-POST http://localhost:{{port}}/api/colaborador
+
+POST {{url}}/api/colaborador
 Content-Type: application/json
 
 {

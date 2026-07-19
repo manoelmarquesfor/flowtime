@@ -1,11 +1,8 @@
 {
-    "sqltools.connections": [
-        {
-            "previewLimit": 50,
-            "driver": "SQLite",
-            "name": "flowtime",
-            "database": "${workspaceFolder:flowtime}/flowtime.db"
+    "rest-client.environmentVariables": {
+        "$shared": {
+            "url": "http://localhost:8000"
         }
-    ],
-    "sqltools.useNodeRuntime": true
+    },
+    "go.lintFlags": []
 }

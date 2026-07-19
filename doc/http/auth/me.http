@@ -1,4 +1,4 @@
-@port = 8000
-GET http://localhost:{{port}}/api/auth/me
+
+GET {{url}}/api/auth/me
 Content-Type: application/json
 

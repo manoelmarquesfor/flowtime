@@ -1,6 +1,6 @@
-@port = 8000
+
 @data = 2026-01-01
 
-DELETE http://localhost:{{port}}/api/feriado/{{data}}
+DELETE {{url}}/api/feriado/{{data}}
 Content-Type: application/json
 

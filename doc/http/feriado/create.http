@@ -1,5 +1,5 @@
-@port = 8000
-POST http://localhost:{{port}}/api/feriado
+
+POST {{url}}/api/feriado
 Content-Type: application/json
 
 {
