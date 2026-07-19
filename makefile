@@ -4,7 +4,7 @@ PATH_MIGRATION := ./internal/database/migrations
 APP_NAME := flowtime
 
 
-.PHONY: help create-migration app linter build
+.PHONY: help download create-migration app linter build deploy deploy-build deploy-start deploy-stop deploy-restart deploy-logs
 
 help:
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -13,6 +13,10 @@ help:
 create-migration: ## Cria um novo arquivo de migração no diretório especificado
 	@echo "Creating migration file..."
 	@goose -dir $(PATH_MIGRATION) create alterar_nome sql
+
+download: ## Baixa as dependências do projeto
+	@echo "Baixando dependências..."
+	@go mod download
 
 app: ## Roda a aplicação
 	@echo "Running the application..."
@@ -34,14 +38,23 @@ build: ## Compila a aplicação
 ENGINE := docker compose
 COMPOSE_FILE_PATH := compose.yml
 
-deploy: _build_imagem _start_containers ## Faz o deploy da aplicação em containers Docker | Podman
+deploy: deploy-build deploy-stop deploy-start ## Build da imagem e sobe a aplicação em containers
 
-_build_imagem:
+deploy-build: ## Gera a imagem da aplicação
 	@echo "Gerando imagem do container..."
 	$(ENGINE) -f $(COMPOSE_FILE_PATH) build
 
-_start_containers:
+deploy-start: ## Inicia os containers em segundo plano
 	@echo "Iniciando container..."
-	$(ENGINE) -f $(COMPOSE_FILE_PATH) down
 	$(ENGINE) -f $(COMPOSE_FILE_PATH) up --remove-orphans -d
 	@echo "Containers iniciados com sucesso."
+
+deploy-stop: ## Para e remove os containers
+	@echo "Parando containers..."
+	$(ENGINE) -f $(COMPOSE_FILE_PATH) down
+	@echo "Containers parados com sucesso."
+
+deploy-restart: deploy-stop deploy-start ## Reinicia os containers
+
+deploy-logs: ## Exibe os logs dos containers
+	$(ENGINE) -f $(COMPOSE_FILE_PATH) logs -f --tail=200
