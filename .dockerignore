@@ -1,0 +1,8 @@
+.env
+.env-exemplo
+*.md
+doc/
+build/
+infra/
+data/
+temp/

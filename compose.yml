@@ -1,0 +1,40 @@
+services:
+  flowtime:
+    container_name: flowtime
+    restart: unless-stopped
+    image: flowtime
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    environment:
+      - TZ=America/Fortaleza
+
+    ports:
+      - "8000:8000"
+
+    networks:
+      - flowtime_network
+
+    volumes:
+      - flowtime-data:/app/data
+
+    healthcheck:
+      test: [ "CMD-SHELL", "wget -qO- http://localhost:8000/api/health || exit 1" ]
+      interval: 180s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512m
+
+volumes:
+  flowtime-data:
+
+networks:
+  flowtime_network:
+    driver: bridge
