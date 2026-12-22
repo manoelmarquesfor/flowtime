@@ -83,5 +83,11 @@ func parseJSONError(value any, err error) error {
 		return errs.NewEntidadeError(corpoRequisicaoVazio)
 	}
 
-	return err
+	// encoding/json não exporta um tipo para campo desconhecido, só a mensagem.
+	if campo, ok := strings.CutPrefix(err.Error(), "json: unknown field "); ok {
+		return errs.NewEntidadeError(fmt.Sprintf("%s: %s", campoDesconhecidoJson, campo))
+	}
+
+	// Qualquer outro erro de decodificação (ex.: JSON truncado) é erro do cliente, não 500.
+	return errs.NewEntidadeError(jsonInvalido)
 }
