@@ -9,7 +9,7 @@ type Response struct {
 
 type CreateRequest struct {
 	Data      string `json:"data"      validate:"required"`
-	Descricao string `json:"descricao" validate:"required,max=255"`
+	Descricao string `json:"descricao" validate:"required,max=50"`
 }
 
 type RepositoryModel struct {

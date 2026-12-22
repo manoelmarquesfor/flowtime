@@ -48,7 +48,8 @@ func (r *Repository) FeriadoByPeriodo(ctx context.Context, inicial, final time.T
 			data,
 			descricao
 		FROM feriados
-		WHERE data >= ? AND data < ?`
+		WHERE data >= ? AND data < ?
+		ORDER BY data`
 
 	var feriados []RepositoryModel
 

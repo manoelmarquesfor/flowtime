@@ -227,19 +227,19 @@
                 <p class="card-description">Visualize e edite os registros de ponto</p>
             </a>
 
-            <a href="/colaboradores" class="card danger">
+            <a href="/colaboradores" data-admin class="card danger">
                 <div class="card-icon">👥</div>
                 <div class="card-title">Colaboradores</div>
                 <p class="card-description">Gerencie o cadastro de colaboradores</p>
             </a>
 
-            <a href="/feriado" class="card purple">
+            <a href="/feriado" data-admin class="card purple">
                 <div class="card-icon">📅</div>
                 <div class="card-title">Feriados</div>
                 <p class="card-description">Cadastre e consulte os feriados por ano</p>
             </a>
 
-            <a href="/usuario" class="card purple">
+            <a href="/usuario" data-admin class="card purple">
                 <div class="card-icon">👤</div>
                 <div class="card-title">Usuários</div>
                 <p class="card-description">Gerencie o cadastro de usuários</p>
@@ -321,7 +321,16 @@
 
         document.getElementById("perfilBtn").addEventListener("click", abrirPerfil);
         document.getElementById("perfilCancelar").addEventListener("click", () => perfilDialog.close());
-        checkAuth();
+        // Cards de admin (Colaboradores, Feriados, Usuários) não aparecem para o USER.
+        async function iniciar() {
+            await checkAuth();
+            const usuario = await getUsuarioLogado();
+            if (!perfilIsAdmin(usuario)) {
+                document.querySelectorAll("[data-admin]").forEach(card => card.remove());
+            }
+        }
+
+        iniciar();
 
     </script>
 </body>

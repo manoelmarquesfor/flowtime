@@ -173,3 +173,15 @@ dialog.dialog::backdrop {
     gap: 8px;
     margin-top: 16px;
 }
+
+/* Contador de caracteres (adicionarContadores em utils.js) */
+.contador {
+    align-self: flex-end;
+    margin-top: -4px;
+    font-size: 0.75rem;
+    color: var(--muted);
+}
+
+.contador.no-limite {
+    color: var(--warning);
+}
