@@ -7,9 +7,9 @@ import (
 )
 
 type UsuarioCreate struct {
-	Nome     string `json:"nome"     validate:"required,min=1,max=100"`
-	Email    string `json:"email"    validate:"required,email"`
-	Password string `json:"password" validate:"required,min=6"`
+	Nome     string `json:"nome"     validate:"required,min=1,max=255"`
+	Email    string `json:"email"    validate:"required,email,max=255"`
+	Password string `json:"password" validate:"required,min=6,max=40"`
 	Perfil   string `json:"perfil"    validate:"required,oneof=ADMIN USER"`
 }
 
@@ -45,13 +45,13 @@ type DeleteUsuarioResponse struct {
 }
 
 type PerfilUpdate struct {
-	Nome       string `json:"nome"        validate:"required,min=1,max=100"`
+	Nome       string `json:"nome"        validate:"required,min=1,max=255"`
 	SenhaAtual string `json:"senha_atual"`
-	NovaSenha  string `json:"nova_senha"  validate:"omitempty,min=6"`
+	NovaSenha  string `json:"nova_senha"  validate:"omitempty,min=6,max=40"`
 }
 
 type SenhaRedefinir struct {
-	NovaSenha string `json:"nova_senha" validate:"required,min=6"`
+	NovaSenha string `json:"nova_senha" validate:"required,min=6,max=40"`
 }
 
 type DetailResponse struct {
