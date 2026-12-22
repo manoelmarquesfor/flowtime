@@ -132,7 +132,8 @@
         });
 
         document.getElementById("btn-buscar").addEventListener("click", buscarFeriados);
-        buscarFeriados();
+
+        exigirAdmin().then(usuario => { if (usuario) buscarFeriados(); });
     </script>
 </body>
 </html>

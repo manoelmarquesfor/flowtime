@@ -61,8 +61,16 @@ func (s *Service) CreateFeriado(
 	return nil
 }
 
-func (s *Service) GetFeriados(context context.Context, ano string) ([]Response, error) {
+func (s *Service) GetFeriados(
+	context context.Context,
+	ano string,
+	usuarioAutenticado helpauth.UsuarioAutenticado,
+) ([]Response, error) {
 	result := []Response{}
+
+	if !helpauth.PerfilIsAdmin(usuarioAutenticado) {
+		return result, errs.NewForbiddenError()
+	}
 
 	inicial, err := time.Parse("2006", ano)
 	if err != nil {

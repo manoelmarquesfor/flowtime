@@ -57,9 +57,16 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) all(w http.ResponseWriter, r *http.Request) {
+	usuarioAutenticado, err := helpauth.GetUserRequisicao(r)
+	if err != nil {
+		webutil.ResponseError(w, err)
+
+		return
+	}
+
 	ano := r.URL.Query().Get("ano")
 
-	feriados, err := h.service.GetFeriados(r.Context(), ano)
+	feriados, err := h.service.GetFeriados(r.Context(), ano, usuarioAutenticado)
 	if err != nil {
 		webutil.ResponseError(w, err)
 

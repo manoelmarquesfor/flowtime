@@ -238,7 +238,7 @@
         });
 
         // Auto-busca ao carregar
-        buscarColaboradores();
+        exigirAdmin().then(usuario => { if (usuario) buscarColaboradores(); });
     </script>
 </body>
 </html>

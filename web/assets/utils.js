@@ -72,4 +72,30 @@ async function checkAuth() {
     }
 }
 
+// Usuário logado ({ id, nome, email, perfil, ativo }) ou null se não houver sessão válida.
+async function getUsuarioLogado() {
+    const res = await rawFetch("/usuario/perfil");
+    if (!res.ok) return null;
+    return res.json();
+}
 
+function perfilIsAdmin(usuario) {
+    return usuario?.perfil === "ADMIN" || usuario?.perfil === "MASTER";
+}
+
+// Telas só de ADMIN e MASTER: sem sessão vai para o login; USER volta para a tela inicial.
+async function exigirAdmin() {
+    const usuario = await getUsuarioLogado();
+
+    if (!usuario) {
+        window.location.href = "/login";
+        return null;
+    }
+
+    if (!perfilIsAdmin(usuario)) {
+        window.location.href = "/";
+        return null;
+    }
+
+    return usuario;
+}

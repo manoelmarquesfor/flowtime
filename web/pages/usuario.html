@@ -312,9 +312,8 @@
         });
 
         async function iniciar() {
-            try {
-                usuarioLogado = await apiFetch('/usuario/perfil');
-            } catch (e) { }
+            usuarioLogado = await exigirAdmin();
+            if (!usuarioLogado) return;
 
             // Só o MASTER cria ADMIN.
             if (usuarioLogado?.perfil !== 'MASTER') {
