@@ -1,0 +1,18 @@
+docs {
+  # Flowtime API
+  
+  Requisições de exemplo da API do Flowtime.
+  
+  ## Configuração
+  
+  1. Copie `.env.example` para `.env`, na pasta da coleção, e preencha:
+     - `ADMIN_EMAIL` e `ADMIN_PASSWORD`: usuário usado no login.
+     - `NEW_USER_PASSWORD`: senha do usuário criado em `Usuário/Criar`.
+  2. Selecione o environment `local`.
+  
+  ## Uso
+  
+  1. Execute `Auth/Login`. O Bruno guarda o cookie de sessão e o envia nas demais requisições.
+  2. As requisições com ID (buscar, alterar situação, excluir) usam variáveis na aba **Vars**. Troque o valor por um ID existente no seu banco.
+  3. `Auth/Logout` encerra a sessão.
+}

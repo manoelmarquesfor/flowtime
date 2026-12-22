@@ -78,14 +78,21 @@ make deploy-logs
 - Feriado: /api/feriado/*
 - Health: /api/health
 
-Exemplos de requisicao estao em doc/http.
+## Testando a API
+
+As requisicoes de exemplo estao em `doc/http`, como uma colecao do [Bruno](https://www.usebruno.com/).
+
+1. No Bruno, abra a colecao pela pasta `doc/http`.
+2. Copie `doc/http/.env.example` para `doc/http/.env` e preencha as credenciais. O `.env` nao vai para o Git.
+3. Selecione o environment `local`.
+4. Execute `auth/Login` primeiro. O Bruno guarda o cookie de sessao e envia nas demais requisicoes.
 
 ## Estrutura resumida
 
 - cmd/server: inicializacao da aplicacao
 - internal: regra de negocio e acesso a dados
 - web: paginas e assets
-- doc/http: exemplos de uso da API
+- doc/http: colecao do Bruno com exemplos de uso da API
 
 ## Sobre o portfolio
 

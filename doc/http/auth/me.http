@@ -1,4 +1,0 @@
-
-GET {{url}}/api/auth/me
-Content-Type: application/json
-

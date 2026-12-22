@@ -1,8 +1,0 @@
-
-POST {{url}}/api/feriado
-Content-Type: application/json
-
-{
- "descricao": "Dia do Lapis",
- "data": "2026-02-20"
-}

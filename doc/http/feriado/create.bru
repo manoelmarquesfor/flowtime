@@ -1,0 +1,18 @@
+meta {
+  name: Criar
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{url}}/api/feriado
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "descricao": "Dia do Lapis",
+    "data": "2026-02-20"
+  }
+}

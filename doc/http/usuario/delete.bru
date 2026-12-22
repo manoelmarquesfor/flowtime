@@ -1,0 +1,15 @@
+meta {
+  name: Excluir
+  type: http
+  seq: 7
+}
+
+delete {
+  url: {{url}}/api/usuario/{{userId}}
+  body: none
+  auth: none
+}
+
+vars:pre-request {
+  userId: a94c4515-2e9e-4c0e-8d18-147c017e14eb
+}

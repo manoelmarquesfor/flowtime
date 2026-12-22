@@ -1,0 +1,15 @@
+meta {
+  name: Alterar situação
+  type: http
+  seq: 6
+}
+
+put {
+  url: {{url}}/api/usuario/alterar-situacao/{{userId}}
+  body: none
+  auth: none
+}
+
+vars:pre-request {
+  userId: 439b7929-1906-44bb-b8af-158a7dd5d6de
+}

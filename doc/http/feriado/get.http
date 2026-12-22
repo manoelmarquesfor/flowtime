@@ -1,6 +1,0 @@
-
-@ano = 2026
-
-GET {{url}}/api/feriado?ano={{ano}}
-Content-Type: application/json
-
