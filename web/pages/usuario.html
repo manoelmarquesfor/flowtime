@@ -257,8 +257,8 @@
                 return;
             }
 
-            const btn = senhaForm.querySelector("button[type='submit']");
-            btn.disabled = true;
+            if (senhaForm.dataset.enviando || !camposValidos(senhaForm)) return;
+            marcarEnviando(senhaForm, true);
 
             try {
                 const data = await apiFetch(`/usuario/${senhaUsuarioId}/senha`, {
@@ -269,7 +269,7 @@
                 showToast(data.detail, 'success');
             } catch (e) {
             } finally {
-                btn.disabled = false;
+                marcarEnviando(senhaForm, false);
             }
         });
 
@@ -277,8 +277,9 @@
 
         formCadastro.addEventListener('submit', async (e) => {
             e.preventDefault();
+            if (formCadastro.dataset.enviando || !camposValidos(formCadastro)) return;
             const btn = formCadastro.querySelector("button[type='submit']");
-            btn.disabled = true;
+            marcarEnviando(formCadastro, true);
             btn.textContent = '⏳ Salvando...';
 
             const payload = {
@@ -298,8 +299,8 @@
                 if (getFiltroAtivo()) buscarUsuarios();
             } catch (e) {
             } finally {
-                btn.disabled = false;
                 btn.textContent = 'Salvar usuário';
+                marcarEnviando(formCadastro, false);
             }
         });
 
@@ -319,6 +320,8 @@
 
         adicionarContadores(formCadastro);
         adicionarContadores(senhaForm);
+        exigirCamposObrigatorios(formCadastro);
+        exigirCamposObrigatorios(senhaForm);
         iniciar();
     </script>
 </body>

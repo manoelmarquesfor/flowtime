@@ -117,6 +117,47 @@ function adicionarContadores(raiz = document) {
     });
 }
 
+// Campo obrigatório só com espaços conta como vazio, como no back.
+function camposValidos(form) {
+    return [...form.elements].every(campo => {
+        if (!campo.willValidate) return true;
+        if (campo.required && campo.type !== "file" && typeof campo.value === "string" && campo.value.trim() === "") {
+            return false;
+        }
+        return campo.checkValidity();
+    });
+}
+
+// Mantém os botões de envio do form desativados enquanto faltar um campo obrigatório ou durante o envio.
+// regraExtra cobre o que os atributos do HTML não expressam. Depois de preencher campos por código,
+// chame form.atualizarEnvio(), porque isso não dispara eventos.
+function exigirCamposObrigatorios(form, regraExtra = () => true) {
+    const botoes = form.querySelectorAll("button[type='submit']");
+
+    const atualizar = () => {
+        const valido = camposValidos(form) && regraExtra();
+        botoes.forEach(botao => {
+            botao.disabled = form.dataset.enviando === "true" || !valido;
+            botao.title = valido ? "" : "Preencha os campos obrigatórios";
+        });
+    };
+
+    form.atualizarEnvio = atualizar;
+    form.addEventListener("input", atualizar);
+    form.addEventListener("change", atualizar);
+    form.addEventListener("reset", () => setTimeout(atualizar));
+    atualizar();
+}
+
+function marcarEnviando(form, enviando) {
+    if (enviando) {
+        form.dataset.enviando = "true";
+    } else {
+        delete form.dataset.enviando;
+    }
+    form.atualizarEnvio?.();
+}
+
 function aplicarTooltips(raiz = document) {
     raiz.querySelectorAll(".truncar").forEach(el => {
         el.title = el.textContent.trim();

@@ -141,11 +141,11 @@
             <div class="form-grid">
                 <div class="field">
                     <label for="dataInicio">Data Inicial</label>
-                    <input type="date" id="dataInicio">
+                    <input type="date" id="dataInicio" required>
                 </div>
                 <div class="field">
                     <label for="dataFim">Data Final</label>
-                    <input type="date" id="dataFim">
+                    <input type="date" id="dataFim" required>
                 </div>
                 <div class="field">
                     <label for="colaboradorSelect">Colaborador</label>
@@ -203,6 +203,20 @@
             { value: 'Ferias', label: 'Férias' },
         ];
 
+        let gerandoPreenchimento = false;
+
+        // Consultar exige período e colaborador (ou "Todos"); gerar o preenchimento exige só o período.
+        function atualizarBotoesFiltro() {
+            const periodo = dataInicioInput.value !== '' && dataFimInput.value !== '';
+            const consultarBtn = document.getElementById('consultarBtn');
+            const gerarBtn = document.getElementById('gerarBtn');
+
+            consultarBtn.disabled = !periodo || colaboradorSelect.value === '';
+            consultarBtn.title = consultarBtn.disabled ? 'Preencha o período e o colaborador' : '';
+            gerarBtn.disabled = gerandoPreenchimento || !periodo;
+            gerarBtn.title = periodo ? '' : 'Preencha o período';
+        }
+
         // ── Init ─────────────────────────────────────────────────────────────────
         function init() {
             const downloadBtn = document.getElementById('downloadBtn');
@@ -215,10 +229,14 @@
             dataInicioInput.addEventListener('change', handleDataInicioChange);
             dataFimInput.addEventListener('change', handleDataFimChange);
             document.getElementById('ativoCheckbox').addEventListener('change', handleStatusChange);
+            [dataInicioInput, dataFimInput].forEach(campo => campo.addEventListener('input', atualizarBotoesFiltro));
+            [dataInicioInput, dataFimInput, colaboradorSelect].forEach(campo => campo.addEventListener('change', atualizarBotoesFiltro));
+            atualizarBotoesFiltro();
 
             setTimeout(() => {
                 colaboradorSelect.value = 'todos';
                 selectedCollaboratorId = 'todos';
+                atualizarBotoesFiltro();
                 loadRelatorio();
             }, 100);
         }
@@ -265,6 +283,7 @@
                 colaboradorSelect.appendChild(o);
             });
             colaboradorSelect.value = selectedValue;
+            atualizarBotoesFiltro();
         }
 
         function handleStatusChange() {
@@ -537,7 +556,8 @@
             }
 
             const gerarBtn = document.getElementById('gerarBtn');
-            gerarBtn.disabled = true;
+            gerandoPreenchimento = true;
+            atualizarBotoesFiltro();
             gerarBtn.innerHTML = '⏳ Gerando...';
 
             try {
@@ -551,7 +571,8 @@
                 loadRelatorio();
             } catch (error) {
             } finally {
-                gerarBtn.disabled = false;
+                gerandoPreenchimento = false;
+                atualizarBotoesFiltro();
                 gerarBtn.innerHTML = '⚙️ Gerar Preenchimento';
             }
         }

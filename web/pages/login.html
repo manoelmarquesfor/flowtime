@@ -77,8 +77,10 @@
         document.getElementById("login-form").addEventListener("submit", async (e) => {
             e.preventDefault();
 
-            const btn = e.target.querySelector("button");
-            btn.disabled = true;
+            const form = e.target;
+            if (form.dataset.enviando || !camposValidos(form)) return;
+            const btn = form.querySelector("button");
+            marcarEnviando(form, true);
             btn.innerText = "Entrando...";
 
             const errorBox = document.getElementById("error");
@@ -102,10 +104,12 @@
                 errorBox.innerText = err.message;
                 errorBox.style.display = "block";
             } finally {
-                btn.disabled = false;
                 btn.innerText = "Entrar";
+                marcarEnviando(form, false);
             }
         });
+
+        exigirCamposObrigatorios(document.getElementById("login-form"));
 
     
         rawFetch("/auth/me").then(res => { if (res.ok) window.location.href = "/menu"; }).catch(() => { });
