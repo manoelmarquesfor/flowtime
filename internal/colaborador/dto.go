@@ -15,6 +15,14 @@ func (c CreateRequest) normalizar() CreateRequest {
 	return c
 }
 
+func (u UpdateRequest) normalizar() UpdateRequest {
+	u.Nome = strings.TrimSpace(u.Nome)
+	u.Setor = strings.TrimSpace(u.Setor)
+	u.Tag = strings.TrimSpace(u.Tag)
+
+	return u
+}
+
 func (c CreateRequest) toRepositoryCreate() ColaboradorRepository {
 	return ColaboradorRepository{
 		ID:    uuid.New(),

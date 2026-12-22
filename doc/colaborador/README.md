@@ -10,6 +10,7 @@ Colaborador é a pessoa que bate o ponto, pela tag NFC. Ele não entra no sistem
 |---|:---:|:---:|:---:|
 | Listar e consultar colaboradores | ✅ | ✅ | ❌ |
 | Cadastrar colaborador | ✅ | ✅ | ❌ |
+| Editar nome, tag e setor | ✅ | ✅ | ❌ |
 | Ativar ou inativar colaborador | ✅ | ✅ | ❌ |
 | Ver e trocar a foto | ✅ | ✅ | ❌ |
 
@@ -29,6 +30,12 @@ Colaboradores é uma área só de administração. O USER não vê o card no men
 - Os espaços no início e no fim de cada campo são removidos antes da validação. Um campo só com espaços é recusado como vazio.
 - A tag não pode repetir a de nenhum outro colaborador, ativo ou inativo.
 - O colaborador é criado ativo.
+
+### Edição
+
+- Na lista, o botão **Editar** abre os dados do colaborador para corrigir nome, tag ou setor, por exemplo quando a tag foi trocada.
+- Valem as mesmas regras do cadastro: obrigatórios, limites, espaços removidos antes da validação e tag única. A tag do próprio colaborador pode ser mantida.
+- A edição não altera a situação nem a foto. A foto tem o próprio botão.
 
 ### Foto
 
@@ -63,6 +70,7 @@ Todas exigem sessão válida e perfil `MASTER` ou `ADMIN`. Um USER recebe 403.
 | `GET` | `/api/colaborador?ativo=true\|false` | Lista os colaboradores |
 | `GET` | `/api/colaborador/{id}` | Consulta um colaborador |
 | `POST` | `/api/colaborador` | Cadastra: `{"nome": "...", "tag": "...", "setor": "...", "foto": "<base64>"}` |
+| `PUT` | `/api/colaborador/{id}` | Edita: `{"nome": "...", "tag": "...", "setor": "..."}` |
 | `PUT` | `/api/colaborador/alterar-situacao/{id}` | Ativa ou inativa |
 | `GET` | `/api/colaborador/{id}/foto` | Devolve a foto em JPEG; 404 se o colaborador não tiver foto |
 | `PUT` | `/api/colaborador/{id}/foto` | Troca a foto: `{"foto": "<base64>"}` |

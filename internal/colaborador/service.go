@@ -125,6 +125,56 @@ func (s *Service) create(
 	return colaboradorCreate.toColaborador(), nil
 }
 
+func (s *Service) update(
+	ctx context.Context,
+	idColaborador string,
+	request UpdateRequest,
+	usuarioAutenticado helpauth.UsuarioAutenticado,
+) (Colaborador, error) {
+	var result Colaborador
+
+	if !helpauth.PerfilIsAdmin(usuarioAutenticado) {
+		return result, errs.NewForbiddenError()
+	}
+
+	colaboradorID, err := uuid.Parse(idColaborador)
+	if err != nil {
+		return result, errs.NewValidationError("ID inválido")
+	}
+
+	request = request.normalizar()
+
+	if err := webutil.ValidateStruct(request); err != nil {
+		return result, errs.NewValidationError(err.Error())
+	}
+
+	colaboradorRepository, err := s.repository.ByID(ctx, colaboradorID)
+	if err != nil {
+		return result, err
+	}
+
+	colaboradores, err := s.repository.All(ctx, nil)
+	if err != nil {
+		return result, err
+	}
+
+	for _, colab := range colaboradores {
+		if colab.ID != colaboradorID && colab.Tag == request.Tag {
+			return result, errs.NewValidationError("Tag ja cadastrada")
+		}
+	}
+
+	colaboradorRepository.Nome = request.Nome
+	colaboradorRepository.Tag = request.Tag
+	colaboradorRepository.Setor = request.Setor
+
+	if err := s.repository.Update(ctx, colaboradorRepository); err != nil {
+		return result, err
+	}
+
+	return colaboradorRepository.toColaborador(), nil
+}
+
 func (s *Service) foto(
 	ctx context.Context,
 	idColaborador string,

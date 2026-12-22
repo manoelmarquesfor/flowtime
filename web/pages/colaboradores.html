@@ -128,6 +128,33 @@
         </div>
     </div>
 
+    <dialog id="editarDialog" class="card dialog">
+        <h2>Editar colaborador</h2>
+        <form id="editarForm">
+            <div class="form-grid" style="grid-template-columns: 1fr;">
+                <div class="field">
+                    <label for="editarNome">Nome</label>
+                    <input id="editarNome" name="nome" required maxlength="255" />
+                </div>
+                <div class="field">
+                    <label for="editarTag">Tag NFC</label>
+                    <input id="editarTag" name="tag" required maxlength="15" />
+                </div>
+                <div class="field">
+                    <label for="editarSetor">Setor</label>
+                    <input id="editarSetor" name="setor" required maxlength="30" />
+                </div>
+            </div>
+
+            <p class="dialog-aviso">A foto é trocada no botão Foto da lista.</p>
+
+            <div class="dialog-acoes">
+                <button type="button" id="editarCancelar" class="btn-secondary">Cancelar</button>
+                <button type="submit" class="btn-main">Salvar</button>
+            </div>
+        </form>
+    </dialog>
+
     <dialog id="fotoDialog" class="card dialog">
         <h2>Foto do colaborador</h2>
         <p id="fotoNome" class="dialog-texto"></p>
@@ -164,7 +191,12 @@
             if (!fotoAtual.src.endsWith(FOTO_PADRAO)) fotoAtual.src = FOTO_PADRAO;
         });
 
+        const editarDialog = document.getElementById("editarDialog");
+        const editarForm = document.getElementById("editarForm");
+
         let fotoCadastro = null;
+        let colaboradoresPorId = {};
+        let editarId = null;
         let fotoEdicao = { id: null, dataUrl: null };
 
         // Corta o centro em quadrado e reduz para LADO_FOTO em JPEG, para a foto chegar à API com poucos KB.
@@ -222,6 +254,20 @@
             return selected ? selected.value === "true" : true;
         }
 
+        function abrirEditar(id) {
+            const c = colaboradoresPorId[id];
+            if (!c) return;
+
+            editarId = id;
+            editarForm.reset();
+            editarForm.nome.value = c.nome ?? "";
+            editarForm.tag.value = c.tag ?? "";
+            editarForm.setor.value = c.setor ?? "";
+            // Preencher por código não dispara eventos: atualiza contadores e o botão Salvar.
+            editarForm.querySelectorAll("input").forEach(campo => campo.dispatchEvent(new Event("input", { bubbles: true })));
+            editarDialog.showModal();
+        }
+
         function renderTabela(colaboradores) {
             if (!Array.isArray(colaboradores) || colaboradores.length === 0) {
                 tabelaContainer.innerHTML = `<div class="empty-state">Nenhum colaborador encontrado.</div>`;
@@ -235,12 +281,15 @@
                         <th>Tag</th>
                         <th>Setor</th>
                         <th>Status</th>
-                        <th width="170">Ação</th>
+                        <th width="240">Ação</th>
                     </tr>
                 </thead>
                 <tbody>`;
 
+            colaboradoresPorId = {};
+
             colaboradores.forEach(item => {
+                colaboradoresPorId[item.id] = item;
                 const statusClass = item.ativo ? "active" : "inactive";
                 const statusLabel = item.ativo ? "Ativo" : "Inativo";
 
@@ -274,7 +323,14 @@
                 btnFoto.style.cssText = "padding: 6px 12px; font-size: 0.8rem";
                 btnFoto.textContent = "Foto";
                 btnFoto.addEventListener("click", () => abrirFoto(id, nome, temFoto));
-                acoes.appendChild(btnFoto);
+
+                const btnEditar = document.createElement("button");
+                btnEditar.className = "btn-secondary";
+                btnEditar.style.cssText = "padding: 6px 12px; font-size: 0.8rem";
+                btnEditar.textContent = "Editar";
+                btnEditar.addEventListener("click", () => abrirEditar(id));
+
+                acoes.append(btnEditar, btnFoto);
 
                 const btn = document.createElement("button");
                 btn.style.cssText = "padding: 6px 12px; font-size: 0.8rem";
@@ -422,6 +478,33 @@
         adicionarContadores(document.getElementById("form-cadastro"));
         // O arquivo escolhido ainda precisa ser reduzido antes de poder ser enviado.
         exigirCamposObrigatorios(formCadastro, () => fotoCadastro !== null);
+
+        editarForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            if (editarForm.dataset.enviando || !camposValidos(editarForm)) return;
+
+            marcarEnviando(editarForm, true);
+            try {
+                await apiFetch(`/colaborador/${editarId}`, {
+                    method: "PUT",
+                    body: JSON.stringify({
+                        nome: editarForm.nome.value.trim(),
+                        tag: editarForm.tag.value.trim(),
+                        setor: editarForm.setor.value.trim(),
+                    }),
+                });
+                showToast("Colaborador atualizado com sucesso!", "success");
+                editarDialog.close();
+                buscarColaboradores();
+            } catch (error) {
+            } finally {
+                marcarEnviando(editarForm, false);
+            }
+        });
+
+        document.getElementById("editarCancelar").addEventListener("click", () => editarDialog.close());
+        adicionarContadores(editarForm);
+        exigirCamposObrigatorios(editarForm);
         exigirAdmin().then(usuario => { if (usuario) buscarColaboradores(); });
     </script>
 </body>

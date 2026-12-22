@@ -9,6 +9,12 @@ type CreateRequest struct {
 	Foto  string `json:"foto"`
 }
 
+type UpdateRequest struct {
+	Nome  string `json:"nome"      validate:"required,min=1,max=255"`
+	Tag   string `json:"tag"       validate:"required,min=1,max=15"`
+	Setor string `json:"setor"     validate:"required,min=1,max=30"`
+}
+
 type FotoRequest struct {
 	Foto string `json:"foto"`
 }

@@ -31,6 +31,7 @@ func (h *Handler) RegisterRoutes(router chi.Router, validateSessaoMiddleware *mi
 		r.Get("/{id}", h.get)
 		r.With(chimiddleware.RequestSize(tamanhoMaximoCorpo)).Post("/", h.create)
 		r.Put("/alterar-situacao/{id}", h.alterarSituacao)
+		r.Put("/{id}", h.update)
 		r.Get("/{id}/foto", h.foto)
 		r.With(chimiddleware.RequestSize(tamanhoMaximoCorpo)).Put("/{id}/foto", h.atualizarFoto)
 	})
@@ -114,6 +115,33 @@ func (h *Handler) alterarSituacao(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 
 	colaboradorUpdated, err := h.service.alterarSituacao(r.Context(), id, usuarioAutenticado)
+	if err != nil {
+		webutil.ResponseError(w, err)
+
+		return
+	}
+
+	webutil.Response(w, http.StatusOK, colaboradorUpdated)
+}
+
+func (h *Handler) update(w http.ResponseWriter, r *http.Request) {
+	usuarioAutenticado, err := helpauth.GetUserRequisicao(r)
+	if err != nil {
+		webutil.ResponseError(w, err)
+
+		return
+	}
+
+	var request UpdateRequest
+
+	err = webutil.DecodeJSON(r.Body, &request)
+	if err != nil {
+		webutil.ResponseError(w, err)
+
+		return
+	}
+
+	colaboradorUpdated, err := h.service.update(r.Context(), chi.URLParam(r, "id"), request, usuarioAutenticado)
 	if err != nil {
 		webutil.ResponseError(w, err)
 
