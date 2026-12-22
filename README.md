@@ -103,6 +103,7 @@ As requisicoes de exemplo estao em `doc/http`, como uma colecao do [Bruno](https
 - internal: regra de negocio e acesso a dados
 - web: paginas e assets
 - doc/http: colecao do Bruno com exemplos de uso da API
+- doc/<feature>: regras de negocio de cada feature (ex.: [doc/usuario](doc/usuario/README.md))
 
 ## Sobre o portfolio
 
