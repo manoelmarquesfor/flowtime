@@ -13,12 +13,12 @@ Como projeto de portfolio, evolui de forma incremental com proximos passos volta
 - Gestao de colaboradores, com foto
 - Cadastro e consulta de feriados
 - Interface web integrada ao backend
-- Tela de ponto por tag NFC, atualizada em tempo real por SSE
+- Batida de ponto por tag NFC, com token por aparelho e regras no `config.toml`
+- Tela de ponto atualizada em tempo real por SSE
 
 ## Proximas evolucoes
 
-- Batida de ponto
-- Relatorio em Excel
+- Relatorio de ponto e exportacao para Excel
 
 ## Stack
 
@@ -101,6 +101,7 @@ sqlite3 data/flowtime.db "VACUUM INTO 'backup.db'"
 - Usuario: /api/usuario/*
 - Colaborador: /api/colaborador/*
 - Feriado: /api/feriado/*
+- Ponto: /api/ponto/*
 - Health: /api/health
 
 ## Testando a API
