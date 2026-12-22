@@ -101,10 +101,8 @@
             border: 1px solid var(--border);
             background: rgba(0, 0, 0, 0.2);
             transition: color 0.2s ease;
-            /* Transição suave apenas na cor */
         }
 
-        /* Define apenas a cor do texto */
         .status-select.Normal {
             color: #28c76f;
         }
@@ -251,11 +249,9 @@
         // ── Collaborators ────────────────────────────────────────────────────────
         async function loadCollaborators() {
             try {
-                // apiFetch lida com try/catch e toast interno
                 const data = await apiFetch(`/colaborador/?ativo=${ativoStatus}`);
                 renderSelectOptions(data);
             } catch (error) {
-                // Erro já tratado no utils.js
             }
         }
 
@@ -432,18 +428,14 @@
                 tr.appendChild(td);
             });
 
-            // Status select
             const tdStatus = document.createElement('td');
             tdStatus.className = 'col-center';
             const selStatus = document.createElement('select');
 
-            // Função auxiliar para atualizar APENAS a classe de cor
             const updateStatusColor = (val) => {
-                // Removemos todas as classes de cor possíveis antes de aplicar a nova
                 selStatus.className = `status-select ${val}`;
             };
 
-            // Aplica a cor inicial (do record)
             updateStatusColor(record.status || '');
 
             const currentStatus = record.status || '';
@@ -464,7 +456,6 @@
             tdStatus.appendChild(selStatus);
             tr.appendChild(tdStatus);
 
-            // Horários
             const horarCells = [
                 { text: record.entrada1 ? formatTime(record.entrada1) : '-' },
                 { text: record.saida1 ? formatTime(record.saida1) : '-' },
@@ -480,7 +471,6 @@
                 tr.appendChild(td);
             });
 
-            // Observação
             const tdObs = document.createElement('td');
             const obsInput = document.createElement('input');
             obsInput.type = 'text';
@@ -518,7 +508,6 @@
                 });
                 showToast('Registro atualizado!', 'success');
             } catch (error) {
-                // Erro do utils.js
             }
         }
 
@@ -563,7 +552,6 @@
                 showToast(res.detail || 'Preenchimento gerado com sucesso!', 'success');
                 loadRelatorio();
             } catch (error) {
-                // Erro já emitido pelo wrapper apiFetch
             } finally {
                 gerarBtn.disabled = false;
                 gerarBtn.innerHTML = '⚙️ Gerar Preenchimento';

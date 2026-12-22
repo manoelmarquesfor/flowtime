@@ -77,7 +77,6 @@ func setupServer(config *config.Config) *http.Server {
 	helpauthRepository := helpauth.NewRepository(database)
 	validateSessaoMiddleware := middleware.NewValidateSessaoMiddleware(helpauthRepository)
 
-	// Canal de eventos das telas de ponto (SSE). A batida de ponto publicará nele.
 	pontoBroker := ponto.NewBroker()
 
 	router := chi.NewRouter()

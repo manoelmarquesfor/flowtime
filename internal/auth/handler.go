@@ -74,7 +74,7 @@ func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
 	webutil.Response(w, http.StatusOK, LogoutResponse{Detail: "Logout efetuado com sucesso"})
 }
 
-// Me devolve o usuário da sessão. A sessão é validada pelo middleware.
+// A sessão já foi validada pelo middleware.
 func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
 	usuario, err := helpauth.GetUserRequisicao(r)
 	if err != nil {

@@ -11,7 +11,6 @@ const (
 )
 
 func Setup(router *chi.Mux) {
-	// Configuração do middleware de CORS
 	corsMiddleware := cors.New(cors.Options{
 		AllowedOrigins:   []string{"*"}, // domínio do site
 		AllowedMethods:   []string{"GET", "POST", "OPTIONS"},

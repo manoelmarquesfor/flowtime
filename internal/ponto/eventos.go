@@ -2,16 +2,13 @@ package ponto
 
 import "sync"
 
-// Tipos de evento enviados às telas de ponto. O formato de cada um está em
-// web/assets/ponto-sse.js.
 const (
 	EventoEntidade = "entidade" // batida registrada: {"nome", "imagem", "data_hora"}
 	EventoDetail   = "detail"   // aviso ou erro: {"detail"}
 	EventoClear    = "clear"    // limpa a tela: {}
 )
 
-// tamanhoFilaCliente é quantos eventos um cliente pode acumular sem ler.
-// Acima disso, os eventos novos são descartados para esse cliente.
+// Eventos acima desse limite, ainda não lidos pelo cliente, são descartados para ele.
 const tamanhoFilaCliente = 16
 
 type Evento struct {
@@ -19,7 +16,6 @@ type Evento struct {
 	Dados any
 }
 
-// Broker distribui eventos para as telas conectadas por SSE.
 type Broker struct {
 	mu       sync.Mutex
 	clientes map[chan Evento]struct{}
@@ -61,7 +57,6 @@ func (b *Broker) Publicar(evento Evento) {
 	}
 }
 
-// Clientes informa quantas telas estão conectadas.
 func (b *Broker) Clientes() int {
 	b.mu.Lock()
 	defer b.mu.Unlock()

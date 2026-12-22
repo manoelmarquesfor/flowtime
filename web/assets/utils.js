@@ -1,4 +1,3 @@
-// Container de Toasts injetado dinamicamente
 const toastContainer = document.createElement('div');
 toastContainer.id = 'toast-container';
 document.body.appendChild(toastContainer);
@@ -17,7 +16,6 @@ function showToast(message, type = 'info') {
     }, 2000);
 }
 
-// Wrapper padronizado para Fetch (reduz repetição nos forms)
 async function apiFetch(url, options = {}) {
 
     try {
@@ -72,7 +70,6 @@ async function checkAuth() {
     }
 }
 
-// Usuário logado ({ id, nome, email, perfil, ativo }) ou null se não houver sessão válida.
 async function getUsuarioLogado() {
     const res = await rawFetch("/usuario/perfil");
     if (!res.ok) return null;
@@ -83,7 +80,6 @@ function perfilIsAdmin(usuario) {
     return usuario?.perfil === "ADMIN" || usuario?.perfil === "MASTER";
 }
 
-// Telas só de ADMIN e MASTER: sem sessão vai para o login; USER volta para o menu.
 async function exigirAdmin() {
     const usuario = await getUsuarioLogado();
 
@@ -100,7 +96,6 @@ async function exigirAdmin() {
     return usuario;
 }
 
-// Mostra "usados/limite" abaixo de cada campo com maxlength, para o limite ficar visível.
 function adicionarContadores(raiz = document) {
     raiz.querySelectorAll("input[maxlength], textarea[maxlength]").forEach(campo => {
         if (campo.dataset.contador) return;
@@ -122,7 +117,6 @@ function adicionarContadores(raiz = document) {
     });
 }
 
-// Elementos com a classe "truncar" mostram o texto completo no tooltip.
 function aplicarTooltips(raiz = document) {
     raiz.querySelectorAll(".truncar").forEach(el => {
         el.title = el.textContent.trim();

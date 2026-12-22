@@ -342,8 +342,6 @@
         adicionarContadores(perfilForm);
         document.getElementById("perfilBtn").addEventListener("click", abrirPerfil);
         document.getElementById("perfilCancelar").addEventListener("click", () => perfilDialog.close());
-        // Cards de admin (Colaboradores, Feriados, Usuários) não aparecem para o USER.
-        // Mostra quem está logado ao lado de Perfil e Sair.
         function mostrarUsuarioLogado(usuario) {
             if (!usuario) return;
             const nome = document.getElementById("usuarioLogadoNome");

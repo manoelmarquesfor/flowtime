@@ -174,7 +174,6 @@
             if (!confirm(`Confirma inativar o colaborador ${nome}?`)) return;
 
             try {
-                // apiFetch trata erros automaticamente e lança Toast
                 await apiFetch(`/colaborador/alterar-situacao/${id}`, { method: "PUT" });
                 showToast("Colaborador inativado com sucesso!", "success");
                 buscarColaboradores();
@@ -223,7 +222,6 @@
                 showToast(data.detail || "Colaborador cadastrado com sucesso!", "success");
                 formCadastro.reset();
 
-                // Atualiza a tabela imediatamente se a aba "Ativos" estiver selecionada
                 if (getFiltroAtivo()) {
                     buscarColaboradores();
                 }
@@ -238,7 +236,6 @@
             radio.addEventListener("change", buscarColaboradores);
         });
 
-        // Auto-busca ao carregar
         adicionarContadores(document.getElementById("form-cadastro"));
         exigirAdmin().then(usuario => { if (usuario) buscarColaboradores(); });
     </script>

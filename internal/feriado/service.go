@@ -30,7 +30,7 @@ func (s *Service) CreateFeriado(
 		return errs.NewForbiddenError()
 	}
 
-	// Remove os espaços das pontas antes de validar: uma descrição só com espaços é recusada.
+	// Antes de validar, para que uma descrição só com espaços seja recusada.
 	create.Descricao = strings.TrimSpace(create.Descricao)
 
 	err := webutil.ValidateStruct(create)

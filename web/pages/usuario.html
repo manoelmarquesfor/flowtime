@@ -36,7 +36,6 @@
         </div>
 
         <div class="cards-grid">
-            <!-- Cadastro -->
             <div class="card">
                 <h2>Cadastrar usuário</h2>
                 <form id="form-cadastro">
@@ -71,7 +70,6 @@
                 </form>
             </div>
 
-            <!-- Listagem -->
             <div class="card">
                 <h2>Usuários cadastrados</h2>
 
@@ -162,7 +160,6 @@
                 const situacaoLabel = u.ativo ? 'Inativar' : 'Ativar';
                 const situacaoClass = u.ativo ? 'btn-danger' : 'btn-secondary';
 
-                // O próprio usuário não se inativa nem se exclui; a senha dele muda pelo Perfil.
                 const acoes = ehUsuarioLogado(u) ? `<span style="color: var(--muted)">Você</span>`
                     : !podeGerenciar(u) ? `<span style="color: var(--muted)">-</span>` : `
                     <button class="${situacaoClass}" style="padding: 6px 12px; font-size: 0.8rem"
@@ -228,13 +225,11 @@
             } catch (e) { }
         }
 
-        // Só o MASTER redefine a senha de outros usuários. A própria senha é trocada pelo Perfil.
         function ehUsuarioLogado(u) {
             return usuarioLogado?.id === u.id;
         }
 
-        // Mesmas regras do servidor: o MASTER não é inativado nem excluído,
-        // e só o MASTER gerencia ADMIN. O ADMIN gerencia apenas USER.
+        // Espelha validarGerenciamento do servidor.
         function podeGerenciar(u) {
             if (ehUsuarioLogado(u) || u.perfil === 'MASTER') return false;
             if (u.perfil === 'ADMIN') return usuarioLogado?.perfil === 'MASTER';
@@ -316,7 +311,6 @@
             usuarioLogado = await exigirAdmin();
             if (!usuarioLogado) return;
 
-            // Só o MASTER cria ADMIN.
             if (usuarioLogado?.perfil !== 'MASTER') {
                 formCadastro.perfil.querySelector("option[value='ADMIN']")?.remove();
             }

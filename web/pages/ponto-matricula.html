@@ -157,13 +157,10 @@
 
             ui.btn.disabled = true;
             try {
-                // apiFetch lida com throws e toasts de erro automáticos
                 const res = await apiFetch(`/ponto/registrar/matricula/${encodeURIComponent(matricula)}`);
                 // Como o registro foi feito via API, o servidor envia o evento "entidade"
                 // por SSE para todas as telas (incluindo esta), e o onEntidade atualiza a UI.
-            } catch (err) {
-                // Erro já tratado no utils.js
-            } finally {
+            } catch (err) { } finally {
                 ui.btn.disabled = false;
                 ui.input.value = "";
                 ui.input.focus();

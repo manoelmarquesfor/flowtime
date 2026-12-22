@@ -15,9 +15,8 @@ import (
 
 const (
 	// intervaloPing mantém a conexão viva em proxies e detecta clientes que caíram.
-	intervaloPing = 30 * time.Second
-	// esperaReconexao é o tempo, em milissegundos, que o navegador espera para reconectar.
-	esperaReconexao = 3000
+	intervaloPing     = 30 * time.Second
+	esperaReconexaoMs = 3000
 )
 
 type Handler struct {
@@ -36,7 +35,6 @@ func (h *Handler) RegisterRoutes(router chi.Router) {
 	})
 }
 
-// eventos mantém uma conexão SSE aberta e repassa à tela os eventos do Broker.
 func (h *Handler) eventos(w http.ResponseWriter, r *http.Request) {
 	rc := http.NewResponseController(w)
 
@@ -54,7 +52,7 @@ func (h *Handler) eventos(w http.ResponseWriter, r *http.Request) {
 	ch := h.broker.inscrever()
 	defer h.broker.cancelar(ch)
 
-	if !escrever(w, rc, fmt.Sprintf("retry: %d\n\n", esperaReconexao)) {
+	if !escrever(w, rc, fmt.Sprintf("retry: %d\n\n", esperaReconexaoMs)) {
 		return
 	}
 

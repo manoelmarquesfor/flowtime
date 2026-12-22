@@ -6,8 +6,7 @@ import (
 	"github.com/google/uuid"
 )
 
-// normalizar remove os espaços das pontas. Deve rodar antes da validação,
-// para que um campo só com espaços seja recusado como vazio.
+// normalizar roda antes da validação, para que um campo só com espaços seja recusado como vazio.
 func (c CreateRequest) normalizar() CreateRequest {
 	c.Nome = strings.TrimSpace(c.Nome)
 	c.Matricula = strings.TrimSpace(c.Matricula)
