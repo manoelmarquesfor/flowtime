@@ -1,0 +1,25 @@
+meta {
+  name: Atualizar meu perfil
+  type: http
+  seq: 9
+}
+
+put {
+  url: {{url}}/api/usuario/perfil
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "nome": "Administrador",
+    "senha_atual": "",
+    "nova_senha": ""
+  }
+}
+
+docs {
+  Altera o nome e, se `nova_senha` for preenchida, a senha (exige `senha_atual`).
+  
+  Encerra a sessão: faça login novamente depois.
+}

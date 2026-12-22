@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strconv"
+	"strings"
 
 	"github/manoelmarquesfor/flowtime/internal/constantes"
 	"github/manoelmarquesfor/flowtime/internal/errs"
@@ -97,6 +98,10 @@ func (s *Service) create(
 		return result, errs.NewValidationError(err.Error())
 	}
 
+	if usuario.Perfil == constantes.PerfilAdmin && usuarioAutenticado.Perfil != constantes.PerfilMaster {
+		return result, errs.NewValidationError("Apenas o master pode criar um admin")
+	}
+
 	newSenha, err := bcrypt.GenerateFromPassword([]byte(usuario.Password), bcrypt.DefaultCost)
 	if err != nil {
 		return result, errs.NewValidationError("Erro ao gerar senha")
@@ -137,33 +142,16 @@ func (s *Service) delete(
 		return errs.NewValidationError("ID inválido")
 	}
 
-	usuarios, err := s.repository.UsuarioAll(ctx, nil)
+	alvo, err := s.repository.UsuarioByID(ctx, userID)
 	if err != nil {
 		return err
 	}
 
-	var idUsuarioMaster *uuid.UUID
-
-	for _, u := range usuarios {
-		if u.Perfil == constantes.PerfilMaster {
-			idUsuarioMaster = &u.ID
-		}
-	}
-
-	if idUsuarioMaster != nil && *idUsuarioMaster == userID {
-		return errs.NewValidationError("Não é permitido excluir usuário master, apenas inativar")
-	}
-
-	if !s.possuiUsuariosAdminAtivo(usuarios) {
-		return errs.NewValidationError("Não é permitido excluir o último usuário admin ativo")
-	}
-
-	err = s.repository.UsuarioDelete(ctx, userID)
-	if err != nil {
+	if err := validarGerenciamento(alvo, usuarioAutenticado, "excluir"); err != nil {
 		return err
 	}
 
-	return nil
+	return s.repository.UsuarioDelete(ctx, userID)
 }
 
 func (s *Service) alterarSituacao(
@@ -182,38 +170,128 @@ func (s *Service) alterarSituacao(
 		return result, errs.NewValidationError("ID inválido")
 	}
 
-	usuarios, err := s.repository.UsuarioAll(ctx, nil)
+	alvo, err := s.repository.UsuarioByID(ctx, userID)
 	if err != nil {
 		return result, err
 	}
 
-	if !s.possuiUsuariosAdminAtivo(usuarios) {
-		return result, errs.NewValidationError("Não é permitido alterar a situação do último usuário admin ativo")
+	// Um MASTER inativo (estado herdado de versões antigas) pode ser reativado; nunca inativado.
+	reativandoMaster := alvo.Perfil == constantes.PerfilMaster && !alvo.Ativo
+	if !reativandoMaster {
+		if err := validarGerenciamento(alvo, usuarioAutenticado, "inativar"); err != nil {
+			return result, err
+		}
 	}
 
-	usuarioRepository, err := s.repository.UsuarioByID(ctx, userID)
+	alvo.Ativo = !alvo.Ativo
+
+	// Também encerra a sessão do usuário.
+	err = s.repository.UsuarioAlterarSituacao(ctx, userID, alvo.Ativo)
 	if err != nil {
 		return result, err
 	}
 
-	usuarioRepository.Ativo = !usuarioRepository.Ativo
+	return alvo.ToUsuario(), nil
+}
 
-	err = s.repository.UsuarioUpdate(ctx, usuarioRepository)
+// validarGerenciamento aplica as regras para inativar ou excluir um usuário:
+//   - ninguém inativa nem exclui o próprio usuário;
+//   - o MASTER nunca é inativado nem excluído;
+//   - só o MASTER inativa ou exclui um ADMIN; o ADMIN gerencia apenas USER.
+func validarGerenciamento(alvo UsuarioRepository, autenticado helpauth.UsuarioAutenticado, acao string) error {
+	if alvo.ID == autenticado.ID {
+		return errs.NewValidationError("Não é permitido " + acao + " o próprio usuário")
+	}
+
+	if alvo.Perfil == constantes.PerfilMaster {
+		return errs.NewValidationError("O usuário master não pode ser inativado nem excluído")
+	}
+
+	if alvo.Perfil == constantes.PerfilAdmin && autenticado.Perfil != constantes.PerfilMaster {
+		return errs.NewValidationError("Apenas o master pode inativar ou excluir um admin")
+	}
+
+	return nil
+}
+
+func (s *Service) perfil(
+	ctx context.Context,
+	usuarioAutenticado helpauth.UsuarioAutenticado,
+) (Usuario, error) {
+	usuarioRepository, err := s.repository.UsuarioByID(ctx, usuarioAutenticado.ID)
 	if err != nil {
-		return result, err
+		return Usuario{}, err
 	}
 
 	return usuarioRepository.ToUsuario(), nil
 }
 
-func (s *Service) possuiUsuariosAdminAtivo(usuarios []UsuarioRepository) bool {
-	qtdUsuariosAdminAtivos := 0
+func (s *Service) atualizarPerfil(
+	ctx context.Context,
+	dados PerfilUpdate,
+	usuarioAutenticado helpauth.UsuarioAutenticado,
+) error {
+	dados.Nome = strings.TrimSpace(dados.Nome)
 
-	for _, u := range usuarios {
-		if u.Perfil == constantes.PerfilAdmin && u.Ativo {
-			qtdUsuariosAdminAtivos++
-		}
+	if err := webutil.ValidateStruct(dados); err != nil {
+		return errs.NewValidationError(err.Error())
 	}
 
-	return qtdUsuariosAdminAtivos > 0
+	var novaSenha *string
+
+	if dados.NovaSenha != "" {
+		if dados.SenhaAtual == "" {
+			return errs.NewValidationError("Informe a senha atual para trocar a senha")
+		}
+
+		senhaAtual, err := s.repository.UsuarioSenhaByID(ctx, usuarioAutenticado.ID)
+		if err != nil {
+			return err
+		}
+
+		if bcrypt.CompareHashAndPassword([]byte(senhaAtual), []byte(dados.SenhaAtual)) != nil {
+			return errs.NewValidationError("Senha atual incorreta")
+		}
+
+		hash, err := bcrypt.GenerateFromPassword([]byte(dados.NovaSenha), bcrypt.DefaultCost)
+		if err != nil {
+			return errs.NewValidationError("Erro ao gerar senha")
+		}
+
+		senha := string(hash)
+		novaSenha = &senha
+	}
+
+	return s.repository.UsuarioPerfilUpdate(ctx, usuarioAutenticado.ID, dados.Nome, novaSenha)
+}
+
+func (s *Service) redefinirSenha(
+	ctx context.Context,
+	idUsuario string,
+	dados SenhaRedefinir,
+	usuarioAutenticado helpauth.UsuarioAutenticado,
+) error {
+	if usuarioAutenticado.Perfil != constantes.PerfilMaster {
+		return errs.NewForbiddenError()
+	}
+
+	userID, err := uuid.Parse(idUsuario)
+	if err != nil {
+		return errs.NewValidationError("ID inválido")
+	}
+
+	if userID == usuarioAutenticado.ID {
+		return errs.NewValidationError("Para alterar a própria senha, use o Perfil")
+	}
+
+	if err := webutil.ValidateStruct(dados); err != nil {
+		return errs.NewValidationError(err.Error())
+	}
+
+	hash, err := bcrypt.GenerateFromPassword([]byte(dados.NovaSenha), bcrypt.DefaultCost)
+	if err != nil {
+		return errs.NewValidationError("Erro ao gerar senha")
+	}
+
+	return s.repository.UsuarioSenhaUpdate(ctx, userID, string(hash))
 }

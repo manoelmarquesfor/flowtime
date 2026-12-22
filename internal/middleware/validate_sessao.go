@@ -43,6 +43,12 @@ func (m *ValidateSessaoMiddleware) ValidateCookie(h http.Handler) http.Handler {
 			return
 		}
 
+		if !usuarioRepository.Ativo {
+			webutil.ResponseError(writer, errs.NewUnauthorizedError())
+
+			return
+		}
+
 		h.ServeHTTP(writer, helpauth.SetUserRequisicao(request, usuarioRepository.ToUsuarioAutenticado()))
 	}
 

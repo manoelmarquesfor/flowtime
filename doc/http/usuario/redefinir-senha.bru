@@ -1,0 +1,25 @@
+meta {
+  name: Redefinir senha (MASTER)
+  type: http
+  seq: 10
+}
+
+put {
+  url: {{url}}/api/usuario/{{userId}}/senha
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "nova_senha": "{{process.env.NEW_USER_PASSWORD}}"
+  }
+}
+
+vars:pre-request {
+  userId: a94c4515-2e9e-4c0e-8d18-147c017e14eb
+}
+
+docs {
+  Só o MASTER pode usar. Redefine a senha de outro usuário e encerra a sessão dele.
+}

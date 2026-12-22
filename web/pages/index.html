@@ -161,9 +161,51 @@
             <p class="subtitle">Selecione uma opção abaixo para continuar</p>
         </div>
 
-        <button id="logoutBtn" class="btn-secondary" style="position:absolute; right:20px; top:20px;">
-            Sair
-        </button>
+        <div style="position:absolute; right:20px; top:20px; display:flex; gap:8px;">
+            <button id="perfilBtn" class="btn-secondary">Perfil</button>
+            <button id="logoutBtn" class="btn-secondary">Sair</button>
+        </div>
+
+        <dialog id="perfilDialog" class="card dialog">
+            <h2>Meu perfil</h2>
+            <form id="perfilForm">
+                <div class="form-grid" style="grid-template-columns: 1fr;">
+                    <div class="field">
+                        <label for="perfilEmail">E-mail</label>
+                        <input id="perfilEmail" disabled />
+                    </div>
+                    <div class="field">
+                        <label for="perfilAcesso">Perfil de acesso</label>
+                        <input id="perfilAcesso" disabled />
+                    </div>
+                    <div class="field">
+                        <label for="perfilNome">Nome</label>
+                        <input id="perfilNome" name="nome" required maxlength="100" />
+                    </div>
+                    <div class="field">
+                        <label for="perfilSenhaAtual">Senha atual</label>
+                        <input id="perfilSenhaAtual" name="senhaAtual" type="password"
+                            placeholder="Obrigatória para trocar a senha" />
+                    </div>
+                    <div class="field">
+                        <label for="perfilNovaSenha">Nova senha</label>
+                        <input id="perfilNovaSenha" name="novaSenha" type="password" minlength="6"
+                            placeholder="Deixe em branco para manter" />
+                    </div>
+                    <div class="field">
+                        <label for="perfilConfirmar">Confirmar nova senha</label>
+                        <input id="perfilConfirmar" name="confirmar" type="password" minlength="6" />
+                    </div>
+                </div>
+
+                <p class="dialog-aviso">Ao salvar, você precisará fazer login novamente.</p>
+
+                <div class="dialog-acoes">
+                    <button type="button" id="perfilCancelar" class="btn-secondary">Cancelar</button>
+                    <button type="submit" class="btn-main">Salvar</button>
+                </div>
+            </form>
+        </dialog>
 
 
         <div class="cards-grid">
@@ -226,6 +268,59 @@
             }
         }
         document.getElementById("logoutBtn").addEventListener("click", logout);
+
+        const perfilDialog = document.getElementById("perfilDialog");
+        const perfilForm = document.getElementById("perfilForm");
+
+        async function abrirPerfil() {
+            try {
+                const usuario = await apiFetch("/usuario/perfil");
+                perfilForm.reset();
+                document.getElementById("perfilEmail").value = usuario.email;
+                document.getElementById("perfilAcesso").value = usuario.perfil;
+                perfilForm.nome.value = usuario.nome;
+                perfilDialog.showModal();
+            } catch (e) { }
+        }
+
+        perfilForm.addEventListener("submit", async (e) => {
+            e.preventDefault();
+
+            const novaSenha = perfilForm.novaSenha.value;
+
+            if (novaSenha !== perfilForm.confirmar.value) {
+                showToast("A confirmação não confere com a nova senha", "error");
+                return;
+            }
+
+            if (novaSenha && !perfilForm.senhaAtual.value) {
+                showToast("Informe a senha atual para trocar a senha", "error");
+                return;
+            }
+
+            const btn = perfilForm.querySelector("button[type='submit']");
+            btn.disabled = true;
+
+            try {
+                const data = await apiFetch("/usuario/perfil", {
+                    method: "PUT",
+                    body: JSON.stringify({
+                        nome: perfilForm.nome.value.trim(),
+                        senha_atual: perfilForm.senhaAtual.value,
+                        nova_senha: novaSenha,
+                    }),
+                });
+
+                perfilDialog.close();
+                showToast(data.detail, "success");
+                setTimeout(() => { window.location.href = "/login"; }, 1500);
+            } catch (e) {
+                btn.disabled = false;
+            }
+        });
+
+        document.getElementById("perfilBtn").addEventListener("click", abrirPerfil);
+        document.getElementById("perfilCancelar").addEventListener("click", () => perfilDialog.close());
         checkAuth();
 
     </script>

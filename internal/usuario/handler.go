@@ -24,10 +24,13 @@ func (h *Handler) RegisterRoutes(router chi.Router, validateSessaoMiddleware *mi
 	router.Route("/usuario", func(r chi.Router) {
 		r.Use(validateSessaoMiddleware.ValidateCookie)
 		r.Get("/", h.getAll)
+		r.Get("/perfil", h.perfil)
+		r.Put("/perfil", h.atualizarPerfil)
 		r.Get("/{id}", h.get)
 		r.Post("/", h.create)
 		r.Put("/alterar-situacao/{id}", h.alterarSituacao)
 		r.Delete("/{id}", h.delete)
+		r.Put("/{id}/senha", h.redefinirSenha)
 	})
 }
 
@@ -141,4 +144,79 @@ func (h *Handler) delete(w http.ResponseWriter, r *http.Request) {
 	}
 
 	webutil.Response(w, http.StatusOK, response)
+}
+
+func (h *Handler) perfil(w http.ResponseWriter, r *http.Request) {
+	usuarioAutenticado, err := helpauth.GetUserRequisicao(r)
+	if err != nil {
+		webutil.ResponseError(w, err)
+
+		return
+	}
+
+	user, err := h.service.perfil(r.Context(), usuarioAutenticado)
+	if err != nil {
+		webutil.ResponseError(w, err)
+
+		return
+	}
+
+	webutil.Response(w, http.StatusOK, user)
+}
+
+func (h *Handler) atualizarPerfil(w http.ResponseWriter, r *http.Request) {
+	usuarioAutenticado, err := helpauth.GetUserRequisicao(r)
+	if err != nil {
+		webutil.ResponseError(w, err)
+
+		return
+	}
+
+	var dados PerfilUpdate
+
+	err = webutil.DecodeJSON(r.Body, &dados)
+	if err != nil {
+		webutil.ResponseError(w, err)
+
+		return
+	}
+
+	err = h.service.atualizarPerfil(r.Context(), dados, usuarioAutenticado)
+	if err != nil {
+		webutil.ResponseError(w, err)
+
+		return
+	}
+
+	webutil.ClearSessionCookie(w)
+	webutil.Response(w, http.StatusOK, DetailResponse{Detail: "Perfil atualizado. Faça login novamente."})
+}
+
+func (h *Handler) redefinirSenha(w http.ResponseWriter, r *http.Request) {
+	usuarioAutenticado, err := helpauth.GetUserRequisicao(r)
+	if err != nil {
+		webutil.ResponseError(w, err)
+
+		return
+	}
+
+	var dados SenhaRedefinir
+
+	err = webutil.DecodeJSON(r.Body, &dados)
+	if err != nil {
+		webutil.ResponseError(w, err)
+
+		return
+	}
+
+	id := chi.URLParam(r, "id")
+
+	err = h.service.redefinirSenha(r.Context(), id, dados, usuarioAutenticado)
+	if err != nil {
+		webutil.ResponseError(w, err)
+
+		return
+	}
+
+	webutil.Response(w, http.StatusOK, DetailResponse{Detail: "Senha redefinida com sucesso"})
 }
