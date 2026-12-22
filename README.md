@@ -15,10 +15,11 @@ Como projeto de portfolio, evolui de forma incremental com proximos passos volta
 - Interface web integrada ao backend
 - Batida de ponto por tag NFC, com token por aparelho e regras no `config.toml`
 - Tela de ponto atualizada em tempo real por SSE
+- Relatorio de ponto em tela, com ajuste de status e observacao, preenchimento automatico e auditoria
 
 ## Proximas evolucoes
 
-- Relatorio de ponto e exportacao para Excel
+- Exportacao do relatorio de ponto para Excel
 
 ## Stack
 
@@ -102,6 +103,7 @@ sqlite3 data/flowtime.db "VACUUM INTO 'backup.db'"
 - Colaborador: /api/colaborador/*
 - Feriado: /api/feriado/*
 - Ponto: /api/ponto/*
+- Relatorio: /api/relatorios/*
 - Health: /api/health
 
 ## Testando a API

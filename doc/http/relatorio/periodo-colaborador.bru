@@ -1,0 +1,20 @@
+meta {
+  name: Período de um colaborador
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{url}}/api/relatorios/periodo/colaborador/{{colaboradorId}}?data_inicio=01/12/2026&data_fim=31/12/2026
+  body: none
+  auth: none
+}
+
+params:query {
+  data_inicio: 01/12/2026
+  data_fim: 31/12/2026
+}
+
+vars:pre-request {
+  colaboradorId: 9e0ec4e5-b64e-478f-87d6-27a2a1e8c6c5
+}

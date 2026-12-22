@@ -30,7 +30,7 @@ O colaborador aproxima a tag NFC de um leitor. O leitor (aparelho) envia a tag p
 | Entrada e saída | As batidas do dia alternam entrada e saída, começando pela entrada: 1ª entrada, 2ª saída, 3ª entrada e assim por diante. |
 
 - Duas batidas ao mesmo tempo do mesmo colaborador ficam em fila no banco: a segunda já vê a primeira e segue as regras acima.
-- Uma batida gravada não é alterada. Ajustes do dia (status e observação) ficam para o relatório.
+- Uma batida gravada não é alterada. Ajustes do dia (status e observação) ficam no [relatório](../relatorio/README.md).
 
 ### Limite conhecido: turno depois da meia-noite
 

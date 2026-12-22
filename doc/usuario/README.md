@@ -52,6 +52,7 @@ Além da tabela, **ninguém inativa nem exclui o próprio usuário**.
 
 - A exclusão é definitiva.
 - O `MASTER` nunca é excluído.
+- Usuário que já preencheu ou alterou algum dia no relatório de ponto não pode ser excluído, só inativado: a auditoria precisa saber quem fez cada ajuste. A tentativa retorna 422. Veja [doc/relatorio](../relatorio/README.md#auditoria).
 - Para tirar o acesso de alguém sem perder o histórico, prefira inativar.
 
 ### Perfil (o próprio usuário)
