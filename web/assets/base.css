@@ -234,3 +234,25 @@ input[type="checkbox"] {
     width: auto;
     transition: none;
 }
+
+/* Contador de caracteres (adicionarContadores em utils.js) */
+.contador {
+    align-self: flex-end;
+    margin-top: -4px;
+    font-size: 0.75rem;
+    color: var(--muted);
+}
+
+.contador.no-limite {
+    color: var(--warning);
+}
+
+/* Texto longo cortado com reticências; o completo aparece no tooltip (aplicarTooltips em utils.js) */
+.truncar {
+    display: inline-block;
+    max-width: 260px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+}

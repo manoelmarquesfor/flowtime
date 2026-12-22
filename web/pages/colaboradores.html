@@ -60,19 +60,19 @@
                     <div class="form-grid" style="grid-template-columns: 1fr;">
                         <div class="field">
                             <label for="nome">Nome</label>
-                            <input id="nome" name="nome" required maxlength="120" placeholder="Ex: João da Silva" />
+                            <input id="nome" name="nome" required maxlength="255" placeholder="Ex: João da Silva" />
                         </div>
                         <div class="field">
                             <label for="matricula">Matrícula</label>
-                            <input id="matricula" name="matricula" required maxlength="40" placeholder="Ex: 12345" />
+                            <input id="matricula" name="matricula" required maxlength="15" placeholder="Ex: 12345" />
                         </div>
                         <div class="field">
                             <label for="tag">Tag NFC</label>
-                            <input id="tag" name="tag" required maxlength="80" placeholder="Aproxime a tag ou digite" />
+                            <input id="tag" name="tag" required maxlength="15" placeholder="Aproxime a tag ou digite" />
                         </div>
                         <div class="field">
                             <label for="setor">Setor</label>
-                            <input id="setor" name="setor" required maxlength="80" placeholder="Ex: TI, RH..." />
+                            <input id="setor" name="setor" required maxlength="30" placeholder="Ex: TI, RH..." />
                         </div>
                     </div>
 
@@ -133,7 +133,7 @@
 
                 html += `
                     <tr>
-                        <td><strong>${item.nome ?? "-"}</strong></td>
+                        <td><strong class="truncar">${item.nome ?? "-"}</strong></td>
                         <td>${item.matricula ?? "-"}</td>
                         <td>${item.tag ?? "-"}</td>
                         <td>${item.setor ?? "-"}</td>
@@ -145,6 +145,7 @@
 
             html += `</tbody></table>`;
             tabelaContainer.innerHTML = html;
+            aplicarTooltips(tabelaContainer);
 
             // Adiciona botões via DOM após renderizar — evita problemas com caracteres especiais no onclick inline
             tabelaContainer.querySelectorAll(".action-cell").forEach(cell => {
@@ -238,6 +239,7 @@
         });
 
         // Auto-busca ao carregar
+        adicionarContadores(document.getElementById("form-cadastro"));
         exigirAdmin().then(usuario => { if (usuario) buscarColaboradores(); });
     </script>
 </body>

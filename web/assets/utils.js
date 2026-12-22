@@ -121,3 +121,10 @@ function adicionarContadores(raiz = document) {
         atualizar();
     });
 }
+
+// Elementos com a classe "truncar" mostram o texto completo no tooltip.
+function aplicarTooltips(raiz = document) {
+    raiz.querySelectorAll(".truncar").forEach(el => {
+        el.title = el.textContent.trim();
+    });
+}
