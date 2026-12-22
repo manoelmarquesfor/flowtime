@@ -112,7 +112,7 @@
     </main>
 
     <script src="/assets/utils.js"></script>
-    <script src="/assets/ponto-ws.js"></script>
+    <script src="/assets/ponto-sse.js"></script>
     <script>
         const ui = {
             foto: document.getElementById("foto"),
@@ -124,7 +124,7 @@
         };
         let hideTimer = null;
 
-        const appWS = new PontoWS({
+        const appEventos = new PontoEventos({
             onStatus: (text, online) => {
                 ui.status.textContent = text;
                 ui.status.className = online ? "online" : "";
@@ -133,7 +133,7 @@
                 ui.foto.src = DEFAULT_IMAGE;
                 ui.nome.style.visibility = "hidden";
                 ui.data.style.visibility = "hidden";
-                appWS.callbacks.onStatus("Aguardando batida...", true);
+                appEventos.callbacks.onStatus("Aguardando batida...", true);
             },
             onEntidade: (msg) => {
                 ui.foto.src = msg.imagem;
@@ -142,11 +142,11 @@
                 ui.nome.style.visibility = "visible";
                 ui.data.style.visibility = "visible";
 
-                appWS.callbacks.onStatus("Registro efetuado!", true);
+                appEventos.callbacks.onStatus("Registro efetuado!", true);
                 showToast("Ponto registrado com sucesso!", "success");
 
                 clearTimeout(hideTimer);
-                hideTimer = setTimeout(appWS.callbacks.onClear, 5000);
+                hideTimer = setTimeout(appEventos.callbacks.onClear, 5000);
             }
         }, { silent: true });
 
@@ -159,9 +159,8 @@
             try {
                 // apiFetch lida com throws e toasts de erro automáticos
                 const res = await apiFetch(`/ponto/registrar/matricula/${encodeURIComponent(matricula)}`);
-                // Como o registro foi feito via API, o WebSocket do backend fará o broadcast 
-                // da imagem e informações pra todos os clientes (incluindo esta tela), 
-                // então o onEntidade será acionado para atualizar a UI.
+                // Como o registro foi feito via API, o servidor envia o evento "entidade"
+                // por SSE para todas as telas (incluindo esta), e o onEntidade atualiza a UI.
             } catch (err) {
                 // Erro já tratado no utils.js
             } finally {
@@ -171,7 +170,7 @@
             }
         });
 
-        appWS.callbacks.onClear();
+        appEventos.callbacks.onClear();
     </script>
 </body>
 </html>

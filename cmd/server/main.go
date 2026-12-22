@@ -18,6 +18,7 @@ import (
 	"github/manoelmarquesfor/flowtime/internal/feriado"
 	"github/manoelmarquesfor/flowtime/internal/helpauth"
 	"github/manoelmarquesfor/flowtime/internal/middleware"
+	"github/manoelmarquesfor/flowtime/internal/ponto"
 	"github/manoelmarquesfor/flowtime/internal/usuario"
 	"github/manoelmarquesfor/flowtime/web"
 
@@ -76,6 +77,9 @@ func setupServer(config *config.Config) *http.Server {
 	helpauthRepository := helpauth.NewRepository(database)
 	validateSessaoMiddleware := middleware.NewValidateSessaoMiddleware(helpauthRepository)
 
+	// Canal de eventos das telas de ponto (SSE). A batida de ponto publicará nele.
+	pontoBroker := ponto.NewBroker()
+
 	router := chi.NewRouter()
 	middleware.Setup(router)
 	web.Setup(router, config.Ponto.RegistroPorTag)
@@ -86,6 +90,7 @@ func setupServer(config *config.Config) *http.Server {
 		setupRouterUsuario(api, database, validateSessaoMiddleware)
 		setupRouterFeriado(api, database, validateSessaoMiddleware)
 		setupRouterColaborador(api, database, validateSessaoMiddleware)
+		setupRouterPonto(api, pontoBroker)
 	})
 	srv := &http.Server{
 		Addr:              fmt.Sprintf(":%d", config.Server.Port),
@@ -143,6 +148,12 @@ func setupRouterColaborador(
 	colaboradorHandler := colaborador.NewHandler(colaboradorService)
 
 	colaboradorHandler.RegisterRoutes(router, validateSessaoMiddleware)
+}
+
+func setupRouterPonto(router chi.Router, broker *ponto.Broker) {
+	pontoHandler := ponto.NewHandler(broker)
+
+	pontoHandler.RegisterRoutes(router)
 }
 
 func setupHealthCheckRouter(router chi.Router) {
