@@ -1,0 +1,23 @@
+meta {
+  name: Editar
+  type: http
+  seq: 9
+}
+
+put {
+  url: {{url}}/api/colaborador/{{colaboradorId}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "nome": "Admin",
+    "tag": "1",
+    "setor": "TI"
+  }
+}
+
+vars:pre-request {
+  colaboradorId: 9e0ec4e5-b64e-478f-87d6-27a2a1e8c6c5
+}

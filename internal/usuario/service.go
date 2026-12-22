@@ -93,6 +93,10 @@ func (s *Service) create(
 		return result, errs.NewForbiddenError()
 	}
 
+	// Antes de validar, para que um nome só com espaços seja recusado.
+	usuario.Nome = strings.TrimSpace(usuario.Nome)
+	usuario.Email = strings.TrimSpace(usuario.Email)
+
 	err := webutil.ValidateStruct(usuario)
 	if err != nil {
 		return result, errs.NewValidationError(err.Error())
@@ -185,7 +189,6 @@ func (s *Service) alterarSituacao(
 
 	alvo.Ativo = !alvo.Ativo
 
-	// Também encerra a sessão do usuário.
 	err = s.repository.UsuarioAlterarSituacao(ctx, userID, alvo.Ativo)
 	if err != nil {
 		return result, err
@@ -194,10 +197,6 @@ func (s *Service) alterarSituacao(
 	return alvo.ToUsuario(), nil
 }
 
-// validarGerenciamento aplica as regras para inativar ou excluir um usuário:
-//   - ninguém inativa nem exclui o próprio usuário;
-//   - o MASTER nunca é inativado nem excluído;
-//   - só o MASTER inativa ou exclui um ADMIN; o ADMIN gerencia apenas USER.
 func validarGerenciamento(alvo UsuarioRepository, autenticado helpauth.UsuarioAutenticado, acao string) error {
 	if alvo.ID == autenticado.ID {
 		return errs.NewValidationError("Não é permitido " + acao + " o próprio usuário")

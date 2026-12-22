@@ -8,14 +8,14 @@ import (
 )
 
 const (
-	SessionCookieName     = "session_id"
-	SessionCookieDuration = 24 * time.Hour
-	SessionCookieSecure   = false // true quando usar HTTPS
+	SessionCookieName   = "session_id"
+	SessionCookieSecure = false // true quando usar HTTPS
 )
 
 func SetSessionCookie(
 	w http.ResponseWriter,
 	sessionID uuid.UUID,
+	duracao time.Duration,
 ) {
 	http.SetCookie(w, &http.Cookie{
 		Name:     SessionCookieName,
@@ -24,8 +24,8 @@ func SetSessionCookie(
 		HttpOnly: true,
 		Secure:   SessionCookieSecure,
 		SameSite: http.SameSiteLaxMode,
-		MaxAge:   int(SessionCookieDuration.Seconds()),
-		Expires:  time.Now().Add(SessionCookieDuration),
+		MaxAge:   int(duracao.Seconds()),
+		Expires:  time.Now().Add(duracao),
 	})
 }
 

@@ -43,12 +43,40 @@
         .radio-group input {
             width: auto;
         }
+
+        .foto-preview {
+            display: block;
+            width: 160px;
+            height: 160px;
+            margin: 8px auto 0;
+            border-radius: 12px;
+            border: 1px solid var(--border);
+            object-fit: cover;
+            background: rgba(255, 255, 255, .03);
+        }
+
+        .foto-preview.grande {
+            width: 256px;
+            height: 256px;
+        }
+
+        .foto-dica {
+            display: block;
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 0.8rem;
+        }
+
+        .acoes-linha {
+            display: flex;
+            gap: 6px;
+        }
     </style>
 </head>
 <body>
     <div class="container wide">
         <div class="page-header">
-            <a href="/" class="back-link">← Menu principal</a>
+            <a href="/menu" class="back-link">← Menu principal</a>
             <h1>👥 Painel de Colaboradores</h1>
             <div style="width:100px; flex-shrink:0;"></div>
         </div>
@@ -60,19 +88,21 @@
                     <div class="form-grid" style="grid-template-columns: 1fr;">
                         <div class="field">
                             <label for="nome">Nome</label>
-                            <input id="nome" name="nome" required maxlength="120" placeholder="Ex: João da Silva" />
-                        </div>
-                        <div class="field">
-                            <label for="matricula">Matrícula</label>
-                            <input id="matricula" name="matricula" required maxlength="40" placeholder="Ex: 12345" />
+                            <input id="nome" name="nome" required maxlength="255" placeholder="Ex: João da Silva" />
                         </div>
                         <div class="field">
                             <label for="tag">Tag NFC</label>
-                            <input id="tag" name="tag" required maxlength="80" placeholder="Aproxime a tag ou digite" />
+                            <input id="tag" name="tag" required maxlength="15" placeholder="Aproxime a tag ou digite" />
                         </div>
                         <div class="field">
                             <label for="setor">Setor</label>
-                            <input id="setor" name="setor" required maxlength="80" placeholder="Ex: TI, RH..." />
+                            <input id="setor" name="setor" required maxlength="30" placeholder="Ex: TI, RH..." />
+                        </div>
+                        <div class="field">
+                            <label for="foto">Foto</label>
+                            <input id="foto" name="foto" type="file" accept="image/jpeg,image/png" required />
+                            <small class="foto-dica">JPEG ou PNG, até 10 MB. A foto é cortada em quadrado e reduzida para 256×256.</small>
+                            <img id="fotoPreview" class="foto-preview" alt="Prévia da foto" hidden />
                         </div>
                     </div>
 
@@ -98,14 +128,144 @@
         </div>
     </div>
 
+    <dialog id="editarDialog" class="card dialog">
+        <h2>Editar colaborador</h2>
+        <form id="editarForm">
+            <div class="form-grid" style="grid-template-columns: 1fr;">
+                <div class="field">
+                    <label for="editarNome">Nome</label>
+                    <input id="editarNome" name="nome" required maxlength="255" />
+                </div>
+                <div class="field">
+                    <label for="editarTag">Tag NFC</label>
+                    <input id="editarTag" name="tag" required maxlength="15" />
+                </div>
+                <div class="field">
+                    <label for="editarSetor">Setor</label>
+                    <input id="editarSetor" name="setor" required maxlength="30" />
+                </div>
+            </div>
+
+            <p class="dialog-aviso">A foto é trocada no botão Foto da lista.</p>
+
+            <div class="dialog-acoes">
+                <button type="button" id="editarCancelar" class="btn-secondary">Cancelar</button>
+                <button type="submit" class="btn-main">Salvar</button>
+            </div>
+        </form>
+    </dialog>
+
+    <dialog id="fotoDialog" class="card dialog">
+        <h2>Foto do colaborador</h2>
+        <p id="fotoNome" class="dialog-texto"></p>
+        <img id="fotoAtual" class="foto-preview grande" alt="Foto do colaborador" />
+        <p id="fotoAviso" class="dialog-aviso" hidden></p>
+        <input id="fotoNova" type="file" accept="image/jpeg,image/png" hidden />
+        <small class="foto-dica">JPEG ou PNG, até 10 MB. A foto é cortada em quadrado e reduzida para 256×256.</small>
+
+        <div class="dialog-acoes">
+            <button type="button" id="fotoFechar" class="btn-secondary">Fechar</button>
+            <button type="button" id="fotoAlterar" class="btn-secondary">Alterar foto</button>
+            <button type="button" id="fotoSalvar" class="btn-main" hidden>Salvar foto</button>
+        </div>
+    </dialog>
+
     <script src="/assets/utils.js"></script>
     <script>
         const formCadastro = document.getElementById("form-cadastro");
+        const btnSalvarCadastro = formCadastro.querySelector("button[type='submit']");
         const tabelaContainer = document.getElementById("tabela-container");
+        const fotoPreview = document.getElementById("fotoPreview");
+        const fotoDialog = document.getElementById("fotoDialog");
+        const fotoAtual = document.getElementById("fotoAtual");
+        const fotoAviso = document.getElementById("fotoAviso");
+        const fotoNova = document.getElementById("fotoNova");
+        const fotoAlterar = document.getElementById("fotoAlterar");
+        const fotoSalvar = document.getElementById("fotoSalvar");
+
+        const LADO_FOTO = 256;
+        const TAMANHO_MAXIMO_ARQUIVO = 10 * 1024 * 1024;
+        const FOTO_PADRAO = "/assets/default.svg";
+
+        fotoAtual.addEventListener("error", () => {
+            if (!fotoAtual.src.endsWith(FOTO_PADRAO)) fotoAtual.src = FOTO_PADRAO;
+        });
+
+        const editarDialog = document.getElementById("editarDialog");
+        const editarForm = document.getElementById("editarForm");
+
+        let fotoCadastro = null;
+        let colaboradoresPorId = {};
+        let editarId = null;
+        let fotoEdicao = { id: null, dataUrl: null };
+
+        // Corta o centro em quadrado e reduz para LADO_FOTO em JPEG, para a foto chegar à API com poucos KB.
+        async function prepararFoto(file) {
+            if (!["image/jpeg", "image/png"].includes(file.type)) {
+                throw new Error("A foto deve ser JPEG ou PNG.");
+            }
+            if (file.size > TAMANHO_MAXIMO_ARQUIVO) {
+                throw new Error("A foto deve ter no máximo 10 MB.");
+            }
+
+            const bitmap = await createImageBitmap(file);
+            const lado = Math.min(bitmap.width, bitmap.height);
+            const canvas = document.createElement("canvas");
+            canvas.width = LADO_FOTO;
+            canvas.height = LADO_FOTO;
+
+            const ctx = canvas.getContext("2d");
+            ctx.fillStyle = "#fff"; // fundo para PNG transparente, já que JPEG não tem transparência
+            ctx.fillRect(0, 0, LADO_FOTO, LADO_FOTO);
+            ctx.drawImage(bitmap, (bitmap.width - lado) / 2, (bitmap.height - lado) / 2, lado, lado, 0, 0, LADO_FOTO, LADO_FOTO);
+            bitmap.close();
+
+            return canvas.toDataURL("image/jpeg", 0.8);
+        }
+
+        function base64DaFoto(dataUrl) {
+            return dataUrl.split(",")[1];
+        }
+
+        function limparFotoCadastro() {
+            fotoCadastro = null;
+            fotoPreview.hidden = true;
+            fotoPreview.removeAttribute("src");
+            formCadastro.atualizarEnvio?.();
+        }
+
+        function abrirFoto(id, nome, temFoto) {
+            fotoEdicao = { id, dataUrl: null };
+            fotoNova.value = "";
+            fotoSalvar.hidden = true;
+            fotoAlterar.textContent = "Alterar foto";
+            document.getElementById("fotoNome").textContent = nome;
+
+            // O parâmetro t evita mostrar a foto antiga guardada pelo navegador depois de uma troca.
+            fotoAtual.src = temFoto ? `/api/colaborador/${id}/foto?t=${Date.now()}` : FOTO_PADRAO;
+            fotoAviso.textContent = "Colaborador sem foto cadastrada.";
+            fotoAviso.hidden = temFoto;
+
+            fotoDialog.showModal();
+        }
 
         function getFiltroAtivo() {
             const selected = document.querySelector("input[name='filtro-ativo']:checked");
             return selected ? selected.value === "true" : true;
+        }
+
+        function abrirEditar(id) {
+            const c = colaboradoresPorId[id];
+            if (!c) return;
+
+            editarId = id;
+            editarForm.reset();
+            editarForm.nome.value = c.nome ?? "";
+            editarForm.tag.value = c.tag ?? "";
+            editarForm.setor.value = c.setor ?? "";
+            // Preencher por código não dispara eventos: atualiza contadores e o botão Salvar.
+            editarForm.querySelectorAll("input").forEach(campo => campo.dispatchEvent(new Event("input", { bubbles: true })));
+            editarDialog.showModal();
         }
 
         function renderTabela(colaboradores) {
@@ -118,39 +278,59 @@
                 <thead>
                     <tr>
                         <th>Nome</th>
-                        <th>Matrícula</th>
                         <th>Tag</th>
                         <th>Setor</th>
                         <th>Status</th>
-                        <th width="100">Ação</th>
+                        <th width="240">Ação</th>
                     </tr>
                 </thead>
                 <tbody>`;
 
+            colaboradoresPorId = {};
+
             colaboradores.forEach(item => {
+                colaboradoresPorId[item.id] = item;
                 const statusClass = item.ativo ? "active" : "inactive";
                 const statusLabel = item.ativo ? "Ativo" : "Inativo";
 
                 html += `
                     <tr>
-                        <td><strong>${item.nome ?? "-"}</strong></td>
-                        <td>${item.matricula ?? "-"}</td>
-                        <td>${item.tag ?? "-"}</td>
-                        <td>${item.setor ?? "-"}</td>
+                        <td><strong class="truncar">${escaparHtml(item.nome ?? "-")}</strong></td>
+                        <td>${escaparHtml(item.tag ?? "-")}</td>
+                        <td>${escaparHtml(item.setor ?? "-")}</td>
                         <td><span class="tag ${statusClass}">${statusLabel}</span></td>
-                        <td class="action-cell" data-id="${item.id}" data-nome="${(item.nome ?? '').replace(/"/g, '&quot;')}" data-ativo="${item.ativo}"></td>
+                        <td class="action-cell" data-id="${escaparHtml(item.id)}" data-nome="${escaparHtml(item.nome)}" data-ativo="${item.ativo === true}" data-tem-foto="${item.tem_foto === true}"></td>
                     </tr>
                 `;
             });
 
             html += `</tbody></table>`;
             tabelaContainer.innerHTML = html;
+            aplicarTooltips(tabelaContainer);
 
             // Adiciona botões via DOM após renderizar — evita problemas com caracteres especiais no onclick inline
             tabelaContainer.querySelectorAll(".action-cell").forEach(cell => {
                 const id = cell.dataset.id;
                 const nome = cell.dataset.nome;
                 const ativo = cell.dataset.ativo === "true";
+                const temFoto = cell.dataset.temFoto === "true";
+
+                const acoes = document.createElement("div");
+                acoes.className = "acoes-linha";
+
+                const btnFoto = document.createElement("button");
+                btnFoto.className = "btn-secondary";
+                btnFoto.style.cssText = "padding: 6px 12px; font-size: 0.8rem";
+                btnFoto.textContent = "Foto";
+                btnFoto.addEventListener("click", () => abrirFoto(id, nome, temFoto));
+
+                const btnEditar = document.createElement("button");
+                btnEditar.className = "btn-secondary";
+                btnEditar.style.cssText = "padding: 6px 12px; font-size: 0.8rem";
+                btnEditar.textContent = "Editar";
+                btnEditar.addEventListener("click", () => abrirEditar(id));
+
+                acoes.append(btnEditar, btnFoto);
 
                 const btn = document.createElement("button");
                 btn.style.cssText = "padding: 6px 12px; font-size: 0.8rem";
@@ -165,7 +345,8 @@
                     btn.addEventListener("click", () => ativarColaborador(id, nome));
                 }
 
-                cell.appendChild(btn);
+                acoes.appendChild(btn);
+                cell.appendChild(acoes);
             });
         }
 
@@ -173,7 +354,6 @@
             if (!confirm(`Confirma inativar o colaborador ${nome}?`)) return;
 
             try {
-                // apiFetch trata erros automaticamente e lança Toast
                 await apiFetch(`/colaborador/alterar-situacao/${id}`, { method: "PUT" });
                 showToast("Colaborador inativado com sucesso!", "success");
                 buscarColaboradores();
@@ -201,15 +381,16 @@
 
         formCadastro.addEventListener("submit", async (event) => {
             event.preventDefault();
-            const submitBtn = formCadastro.querySelector("button[type='submit']");
-            submitBtn.disabled = true;
-            submitBtn.textContent = "⏳ Salvando...";
+            if (formCadastro.dataset.enviando || !camposValidos(formCadastro) || !fotoCadastro) return;
+
+            marcarEnviando(formCadastro, true);
+            btnSalvarCadastro.textContent = "⏳ Salvando...";
 
             const payload = {
                 nome: formCadastro.nome.value.trim(),
-                matricula: formCadastro.matricula.value.trim(),
                 tag: formCadastro.tag.value.trim(),
                 setor: formCadastro.setor.value.trim(),
+                foto: base64DaFoto(fotoCadastro),
             };
 
             try {
@@ -221,23 +402,109 @@
 
                 showToast(data.detail || "Colaborador cadastrado com sucesso!", "success");
                 formCadastro.reset();
+                limparFotoCadastro();
 
-                // Atualiza a tabela imediatamente se a aba "Ativos" estiver selecionada
                 if (getFiltroAtivo()) {
                     buscarColaboradores();
                 }
             } catch (error) {
             } finally {
-                submitBtn.disabled = false;
-                submitBtn.textContent = "Salvar cadastro";
+                btnSalvarCadastro.textContent = "Salvar cadastro";
+                marcarEnviando(formCadastro, false);
             }
         });
+
+        formCadastro.foto.addEventListener("change", async () => {
+            const file = formCadastro.foto.files[0];
+            limparFotoCadastro();
+            if (!file) return;
+
+            try {
+                fotoCadastro = await prepararFoto(file);
+                fotoPreview.src = fotoCadastro;
+                fotoPreview.hidden = false;
+            } catch (error) {
+                formCadastro.foto.value = "";
+                showToast(error.message || "Não foi possível ler a foto.", "error");
+            } finally {
+                formCadastro.atualizarEnvio();
+            }
+        });
+
+        fotoAlterar.addEventListener("click", () => fotoNova.click());
+
+        fotoNova.addEventListener("change", async () => {
+            const file = fotoNova.files[0];
+            if (!file) return;
+
+            try {
+                fotoEdicao.dataUrl = await prepararFoto(file);
+                fotoAtual.src = fotoEdicao.dataUrl;
+                fotoAviso.textContent = "Prévia da nova foto. Clique em Salvar foto para confirmar.";
+                fotoAviso.hidden = false;
+                fotoAlterar.textContent = "Escolher outra";
+                fotoSalvar.hidden = false;
+            } catch (error) {
+                showToast(error.message || "Não foi possível ler a foto.", "error");
+            } finally {
+                fotoNova.value = "";
+            }
+        });
+
+        fotoSalvar.addEventListener("click", async () => {
+            if (!fotoEdicao.dataUrl) return;
+
+            fotoSalvar.disabled = true;
+            try {
+                await apiFetch(`/colaborador/${fotoEdicao.id}/foto`, {
+                    method: "PUT",
+                    body: JSON.stringify({ foto: base64DaFoto(fotoEdicao.dataUrl) }),
+                });
+                showToast("Foto atualizada com sucesso!", "success");
+                fotoDialog.close();
+                buscarColaboradores();
+            } catch (error) {
+            } finally {
+                fotoSalvar.disabled = false;
+            }
+        });
+
+        document.getElementById("fotoFechar").addEventListener("click", () => fotoDialog.close());
 
         document.querySelectorAll("input[name='filtro-ativo']").forEach(radio => {
             radio.addEventListener("change", buscarColaboradores);
         });
 
-        // Auto-busca ao carregar
+        adicionarContadores(document.getElementById("form-cadastro"));
+        // O arquivo escolhido ainda precisa ser reduzido antes de poder ser enviado.
+        exigirCamposObrigatorios(formCadastro, () => fotoCadastro !== null);
+
+        editarForm.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            if (editarForm.dataset.enviando || !camposValidos(editarForm)) return;
+
+            marcarEnviando(editarForm, true);
+            try {
+                await apiFetch(`/colaborador/${editarId}`, {
+                    method: "PUT",
+                    body: JSON.stringify({
+                        nome: editarForm.nome.value.trim(),
+                        tag: editarForm.tag.value.trim(),
+                        setor: editarForm.setor.value.trim(),
+                    }),
+                });
+                showToast("Colaborador atualizado com sucesso!", "success");
+                editarDialog.close();
+                buscarColaboradores();
+            } catch (error) {
+            } finally {
+                marcarEnviando(editarForm, false);
+            }
+        });
+
+        document.getElementById("editarCancelar").addEventListener("click", () => editarDialog.close());
+        adicionarContadores(editarForm);
+        exigirCamposObrigatorios(editarForm);
         exigirAdmin().then(usuario => { if (usuario) buscarColaboradores(); });
     </script>
 </body>

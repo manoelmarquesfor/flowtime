@@ -62,10 +62,5 @@ func (s *Service) Logout(
 	ctx context.Context,
 	sessionID uuid.UUID,
 ) error {
-	err := s.repository.SaveSessao(ctx, nil, sessionID)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return s.repository.ClearSessao(ctx, sessionID)
 }

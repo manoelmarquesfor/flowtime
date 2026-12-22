@@ -3,6 +3,7 @@ package middleware
 import (
 	"errors"
 	"net/http"
+	"time"
 
 	"github/manoelmarquesfor/flowtime/internal/errs"
 	"github/manoelmarquesfor/flowtime/internal/helpauth"
@@ -12,11 +13,13 @@ import (
 
 type ValidateSessaoMiddleware struct {
 	helpAuthRepository *helpauth.Repository
+	duracaoSessao      time.Duration
 }
 
-func NewValidateSessaoMiddleware(helpAuthRepository *helpauth.Repository) *ValidateSessaoMiddleware {
+func NewValidateSessaoMiddleware(helpAuthRepository *helpauth.Repository, duracaoSessao time.Duration) *ValidateSessaoMiddleware {
 	return &ValidateSessaoMiddleware{
 		helpAuthRepository: helpAuthRepository,
+		duracaoSessao:      duracaoSessao,
 	}
 }
 
@@ -43,7 +46,7 @@ func (m *ValidateSessaoMiddleware) ValidateCookie(h http.Handler) http.Handler {
 			return
 		}
 
-		if !usuarioRepository.Ativo {
+		if !usuarioRepository.Ativo || sessaoVencida(usuarioRepository, time.Now(), m.duracaoSessao) {
 			webutil.ResponseError(writer, errs.NewUnauthorizedError())
 
 			return
@@ -53,4 +56,14 @@ func (m *ValidateSessaoMiddleware) ValidateCookie(h http.Handler) http.Handler {
 	}
 
 	return http.HandlerFunc(fn)
+}
+
+// sessaoVencida aplica no servidor a mesma validade do cookie: o navegador apaga o cookie
+// vencido, mas uma cópia dele continuaria valendo sem esta checagem.
+func sessaoVencida(usuario helpauth.UsuarioRepository, agora time.Time, duracao time.Duration) bool {
+	if !usuario.DtLogin.Valid {
+		return true
+	}
+
+	return !usuario.DtLogin.Time.Add(duracao).After(agora)
 }

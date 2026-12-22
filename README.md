@@ -4,16 +4,16 @@ Aplicacao simples e funcional de controle de ponto para registrar e acompanhar b
 
 Construida em Go, com API HTTP e interface web integradas, a solucao combina organizacao por dominio, autenticacao por sessao e regras de negocio objetivas para manter clareza tecnica sem perder foco no uso real.
 
-Como projeto de portfolio, evolui de forma incremental com proximos passos voltados a batida por matricula/tag e geracao de relatorios em Excel.
+Como projeto de portfolio, evolui de forma incremental com proximos passos voltados a batida por tag NFC e geracao de relatorios em Excel.
 
 ## O que o projeto ja faz
 
 - Login e logout com sessao por cookie
 - Gestao de usuarios com perfil de acesso
-- Gestao de colaboradores
+- Gestao de colaboradores, com foto
 - Cadastro e consulta de feriados
 - Interface web integrada ao backend
-- Estrutura pronta para fluxo de batida por matricula e tag
+- Tela de ponto por tag NFC, atualizada em tempo real por SSE
 
 ## Proximas evolucoes
 
@@ -37,7 +37,8 @@ make app
 ```
 
 Aplicacao disponivel em:
-- http://localhost:8000/
+- http://localhost:8000/: tela de ponto, com o botao **Entrar** para a administracao
+- http://localhost:8000/menu: menu da administracao (exige login)
 - http://localhost:8000/api/health
 
 ### Com container
@@ -72,7 +73,19 @@ Na primeira execucao, o banco e criado com um usuario MASTER padrao:
 |---|---|
 | `admin@admin.com` | `ncy6rqy3APM@fxf4ryv` |
 
-> **Importante:** essa senha e publica. Logo apos subir o projeto, entre com esse usuario e troque a senha em **Perfil**, na tela inicial.
+> **Importante:** essa senha e publica. Logo apos subir o projeto, entre com esse usuario e troque a senha em **Perfil**, no menu.
+
+### Configuracao
+
+As configuracoes ficam no `config.toml`, na raiz do projeto. Os campos, as regras e como alterar no container estao em [doc/config](doc/config/README.md).
+
+### Backup do banco
+
+O SQLite roda em modo WAL: alem de `data/flowtime.db`, existem `flowtime.db-wal` e `flowtime.db-shm`. Copiar so o `.db` com a aplicacao rodando pode gerar um backup incompleto. Pare a aplicacao antes de copiar a pasta `data`, ou gere uma copia consistente com ela rodando:
+
+```bash
+sqlite3 data/flowtime.db "VACUUM INTO 'backup.db'"
+```
 
 ## Comandos uteis
 

@@ -2,28 +2,33 @@ package auth
 
 import (
 	"net/http"
+	"time"
 
 	"github/manoelmarquesfor/flowtime/internal/errs"
+	"github/manoelmarquesfor/flowtime/internal/helpauth"
+	"github/manoelmarquesfor/flowtime/internal/middleware"
 	"github/manoelmarquesfor/flowtime/internal/webutil"
 
 	"github.com/go-chi/chi/v5"
 )
 
 type Handler struct {
-	service *Service
+	service       *Service
+	duracaoSessao time.Duration
 }
 
-func NewHandler(service *Service) *Handler {
+func NewHandler(service *Service, duracaoSessao time.Duration) *Handler {
 	return &Handler{
-		service: service,
+		service:       service,
+		duracaoSessao: duracaoSessao,
 	}
 }
 
-func (h *Handler) RegisterRoutes(router chi.Router) {
+func (h *Handler) RegisterRoutes(router chi.Router, validateSessaoMiddleware *middleware.ValidateSessaoMiddleware) {
 	router.Route("/auth", func(r chi.Router) {
 		r.Post("/login", h.Login)
 		r.Delete("/logout", h.Logout)
-		r.Get("/me", h.Me)
+		r.With(validateSessaoMiddleware.ValidateCookie).Get("/me", h.Me)
 	})
 }
 
@@ -44,7 +49,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	webutil.SetSessionCookie(w, sessionID)
+	webutil.SetSessionCookie(w, sessionID, h.duracaoSessao)
 
 	loginResponse := LoginResponse{
 		Detail: "Login efetuado com sucesso",
@@ -72,13 +77,19 @@ func (h *Handler) Logout(w http.ResponseWriter, r *http.Request) {
 	webutil.Response(w, http.StatusOK, LogoutResponse{Detail: "Logout efetuado com sucesso"})
 }
 
+// A sessão já foi validada pelo middleware.
 func (h *Handler) Me(w http.ResponseWriter, r *http.Request) {
-	sessionID := webutil.GetSessionCookie(r)
-	if sessionID == nil {
-		webutil.ResponseError(w, errs.NewUnauthorizedError())
+	usuario, err := helpauth.GetUserRequisicao(r)
+	if err != nil {
+		webutil.ResponseError(w, err)
 
 		return
 	}
 
-	webutil.Response(w, http.StatusOK, map[string]string{"Detail": "Usuário autenticado"})
+	webutil.Response(w, http.StatusOK, MeResponse{
+		ID:     usuario.ID,
+		Nome:   usuario.Nome,
+		Email:  usuario.Email,
+		Perfil: usuario.Perfil,
+	})
 }

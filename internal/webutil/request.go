@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"reflect"
 	"strings"
 
@@ -16,6 +17,7 @@ const (
 	corpoRequisicaoVazio  string = "corpo da requisição vazio"
 	campoDesconhecidoJson string = "campo desconhecido no json"
 	tipoCampoInvalido     string = "tipo de campo inválido"
+	corpoMuitoGrande      string = "corpo da requisição muito grande"
 )
 
 func DecodeJSON(body io.Reader, v any) error {
@@ -81,6 +83,11 @@ func parseJSONError(value any, err error) error {
 
 	if errors.Is(err, io.EOF) {
 		return errs.NewEntidadeError(corpoRequisicaoVazio)
+	}
+
+	var maxBytesErr *http.MaxBytesError
+	if errors.As(err, &maxBytesErr) {
+		return errs.NewEntidadeError(corpoMuitoGrande)
 	}
 
 	// encoding/json não exporta um tipo para campo desconhecido, só a mensagem.

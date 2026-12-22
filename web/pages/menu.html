@@ -114,6 +114,22 @@
             box-shadow: 0 12px 40px rgba(167, 139, 250, 0.2);
         }
 
+        .usuario-logado {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        .usuario-logado[hidden] {
+            display: none;
+        }
+
+        .usuario-logado .truncar {
+            max-width: 220px;
+        }
+
         .footer {
             text-align: center;
             color: var(--muted);
@@ -161,7 +177,11 @@
             <p class="subtitle">Selecione uma opção abaixo para continuar</p>
         </div>
 
-        <div style="position:absolute; right:20px; top:20px; display:flex; gap:8px;">
+        <div style="position:absolute; right:20px; top:20px; display:flex; gap:8px; align-items:center;">
+            <div id="usuarioLogado" class="usuario-logado" hidden>
+                <span id="usuarioLogadoNome" class="truncar"></span>
+                <span id="usuarioLogadoPerfil" class="tag active"></span>
+            </div>
             <button id="perfilBtn" class="btn-secondary">Perfil</button>
             <button id="logoutBtn" class="btn-secondary">Sair</button>
         </div>
@@ -180,7 +200,7 @@
                     </div>
                     <div class="field">
                         <label for="perfilNome">Nome</label>
-                        <input id="perfilNome" name="nome" required maxlength="100" />
+                        <input id="perfilNome" name="nome" required maxlength="255" />
                     </div>
                     <div class="field">
                         <label for="perfilSenhaAtual">Senha atual</label>
@@ -189,12 +209,12 @@
                     </div>
                     <div class="field">
                         <label for="perfilNovaSenha">Nova senha</label>
-                        <input id="perfilNovaSenha" name="novaSenha" type="password" minlength="6"
-                            placeholder="Deixe em branco para manter" />
+                        <input id="perfilNovaSenha" name="novaSenha" type="password" minlength="6" maxlength="40"
+                            placeholder="De 6 a 40 caracteres, ou em branco para manter" />
                     </div>
                     <div class="field">
                         <label for="perfilConfirmar">Confirmar nova senha</label>
-                        <input id="perfilConfirmar" name="confirmar" type="password" minlength="6" />
+                        <input id="perfilConfirmar" name="confirmar" type="password" minlength="6" maxlength="40" />
                     </div>
                 </div>
 
@@ -209,17 +229,12 @@
 
 
         <div class="cards-grid">
-            <a href="/ponto-tag" class="card primary">
+            <a href="/" class="card primary">
                 <div class="card-icon">🏷️</div>
                 <div class="card-title">Ponto por Tag</div>
                 <p class="card-description">Registre seu ponto usando a tag NFC</p>
             </a>
 
-            <a href="/ponto-matricula" class="card warning">
-                <div class="card-icon">🆔</div>
-                <div class="card-title">Ponto por Matrícula</div>
-                <p class="card-description">Registre seu ponto informando a matrícula</p>
-            </a>
 
             <a href="/relatorio" class="card info">
                 <div class="card-icon">📊</div>
@@ -262,7 +277,7 @@
                     method: "DELETE"
                 });
 
-                window.location.href = "/login";
+                window.location.href = "/";
             } catch (e) {
                 console.error(e);
             }
@@ -279,6 +294,7 @@
                 document.getElementById("perfilEmail").value = usuario.email;
                 document.getElementById("perfilAcesso").value = usuario.perfil;
                 perfilForm.nome.value = usuario.nome;
+                atualizarObrigatoriosSenha();
                 perfilDialog.showModal();
             } catch (e) { }
         }
@@ -298,8 +314,8 @@
                 return;
             }
 
-            const btn = perfilForm.querySelector("button[type='submit']");
-            btn.disabled = true;
+            if (perfilForm.dataset.enviando || !camposValidos(perfilForm)) return;
+            marcarEnviando(perfilForm, true);
 
             try {
                 const data = await apiFetch("/usuario/perfil", {
@@ -315,16 +331,36 @@
                 showToast(data.detail, "success");
                 setTimeout(() => { window.location.href = "/login"; }, 1500);
             } catch (e) {
-                btn.disabled = false;
+                marcarEnviando(perfilForm, false);
             }
         });
 
+        // Trocar a senha é opcional; quem preenche a nova senha passa a ter senha atual e confirmação obrigatórias.
+        function atualizarObrigatoriosSenha() {
+            const trocandoSenha = perfilForm.novaSenha.value !== "";
+            perfilForm.senhaAtual.required = trocandoSenha;
+            perfilForm.confirmar.required = trocandoSenha;
+            perfilForm.atualizarEnvio?.();
+        }
+        perfilForm.novaSenha.addEventListener("input", atualizarObrigatoriosSenha);
+
+        adicionarContadores(perfilForm);
+        exigirCamposObrigatorios(perfilForm);
         document.getElementById("perfilBtn").addEventListener("click", abrirPerfil);
         document.getElementById("perfilCancelar").addEventListener("click", () => perfilDialog.close());
-        // Cards de admin (Colaboradores, Feriados, Usuários) não aparecem para o USER.
+        function mostrarUsuarioLogado(usuario) {
+            if (!usuario) return;
+            const nome = document.getElementById("usuarioLogadoNome");
+            nome.textContent = usuario.nome;
+            nome.title = usuario.nome;
+            document.getElementById("usuarioLogadoPerfil").textContent = usuario.perfil;
+            document.getElementById("usuarioLogado").hidden = false;
+        }
+
         async function iniciar() {
             await checkAuth();
             const usuario = await getUsuarioLogado();
+            mostrarUsuarioLogado(usuario);
             if (!perfilIsAdmin(usuario)) {
                 document.querySelectorAll("[data-admin]").forEach(card => card.remove());
             }

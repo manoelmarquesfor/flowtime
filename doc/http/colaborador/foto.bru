@@ -1,0 +1,15 @@
+meta {
+  name: Ver foto
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{url}}/api/colaborador/{{colaboradorId}}/foto
+  body: none
+  auth: none
+}
+
+vars:pre-request {
+  colaboradorId: 9e0ec4e5-b64e-478f-87d6-27a2a1e8c6c5
+}

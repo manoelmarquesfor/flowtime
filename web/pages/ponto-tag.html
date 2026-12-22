@@ -81,7 +81,7 @@
 <body>
     <main class="stage">
         <div class="header-actions">
-            <a href="/" class="back-link">← Voltar</a>
+            <a href="/login" class="back-link">Entrar</a>
             <div id="status">Iniciando...</div>
         </div>
         <img id="foto" alt="Foto do funcionario" src="/assets/default.svg" />
@@ -90,7 +90,7 @@
     </main>
 
     <script src="/assets/utils.js"></script>
-    <script src="/assets/ponto-ws.js"></script>
+    <script src="/assets/ponto-sse.js"></script>
     <script>
         const ui = {
             foto: document.getElementById("foto"),
@@ -100,7 +100,7 @@
         };
         let hideTimer = null;
 
-        const appWS = new PontoWS({
+        const appEventos = new PontoEventos({
             onStatus: (text, online) => {
                 ui.status.textContent = text;
                 ui.status.className = online ? "online" : "";
@@ -109,7 +109,7 @@
                 ui.foto.src = DEFAULT_IMAGE;
                 ui.nome.style.visibility = "hidden";
                 ui.data.style.visibility = "hidden";
-                appWS.callbacks.onStatus("Aguardando batida...", true);
+                appEventos.callbacks.onStatus("Aguardando batida...", true);
             },
             onEntidade: (msg) => {
                 ui.foto.src = msg.imagem;
@@ -118,13 +118,13 @@
                 ui.nome.style.visibility = "visible";
                 ui.data.style.visibility = "visible";
 
-                appWS.callbacks.onStatus("Registro efetuado!", true);
+                appEventos.callbacks.onStatus("Registro efetuado!", true);
                 clearTimeout(hideTimer);
-                hideTimer = setTimeout(appWS.callbacks.onClear, 5000);
+                hideTimer = setTimeout(appEventos.callbacks.onClear, 5000);
             }
         });
 
-        appWS.callbacks.onClear(); // Init UI
+        appEventos.callbacks.onClear(); // Init UI
     </script>
 </body>
 </html>

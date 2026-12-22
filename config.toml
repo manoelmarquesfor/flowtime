@@ -5,3 +5,5 @@ name="flowtime.db"
 port=8000
 shutdown_timeout=2
 
+[sessao]
+duracao_horas=24

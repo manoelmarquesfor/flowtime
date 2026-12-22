@@ -31,9 +31,12 @@ Além da tabela, **ninguém inativa nem exclui o próprio usuário**.
 
 ### Cadastro
 
-- Nome obrigatório, de 1 a 100 caracteres.
-- Email obrigatório, em formato válido e único no sistema.
-- Senha com no mínimo 6 caracteres, guardada como hash bcrypt.
+| Campo | Regra |
+|---|---|
+| Nome | Obrigatório, até 255 caracteres |
+| Email | Obrigatório, formato válido, até 255 caracteres, único no sistema |
+| Senha | Obrigatória, de 6 a 40 caracteres, guardada como hash bcrypt |
+
 - O perfil precisa ser `ADMIN` ou `USER`. Não existe cadastro de `MASTER`.
 - O usuário é criado ativo.
 
@@ -53,7 +56,7 @@ Além da tabela, **ninguém inativa nem exclui o próprio usuário**.
 
 ### Perfil (o próprio usuário)
 
-- Qualquer usuário logado altera o próprio **nome** e a própria **senha**.
+- Qualquer usuário logado altera o próprio **nome** (até 255 caracteres) e a própria **senha** (de 6 a 40 caracteres).
 - Email e perfil de acesso não podem ser alterados pelo próprio usuário.
 - Para trocar a senha, é obrigatório informar a senha atual. Para trocar só o nome, não.
 - Ao salvar, a sessão é encerrada e é preciso fazer login novamente.
@@ -61,16 +64,18 @@ Além da tabela, **ninguém inativa nem exclui o próprio usuário**.
 ### Redefinição de senha (por outro usuário)
 
 - Só o `MASTER` redefine a senha de outro usuário, por exemplo quando alguém esquece a senha.
-- A senha atual não é pedida.
+- A senha atual não é pedida. A nova senha segue a mesma regra: de 6 a 40 caracteres.
 - O `MASTER` não usa essa ação para a própria senha. Ele usa o Perfil, que exige a senha atual.
 - Ao redefinir, a sessão do usuário alvo é encerrada.
 
 ### Sessão
 
-A sessão é guardada em um cookie `HttpOnly` e vale por 24 horas. Ela é encerrada quando:
+Login, cookie e validade da sessão estão em [doc/auth](../auth/README.md). A sessão é encerrada quando:
 
 | Evento | Sessão encerrada |
 |---|---|
+| O usuário faz logout | A dele |
+| O usuário faz login em outro navegador ou aparelho | A anterior dele |
 | O usuário altera o próprio perfil | A dele |
 | O `MASTER` redefine a senha de alguém | A do usuário alvo |
 | Um usuário é inativado | A do usuário inativado |
@@ -110,4 +115,4 @@ Há exemplos de requisição na coleção do Bruno, em [`doc/http/usuario`](../h
 | [`internal/usuario/repository.go`](../../internal/usuario/repository.go) | Acesso ao banco |
 | [`internal/middleware/validate_sessao.go`](../../internal/middleware/validate_sessao.go) | Validação da sessão e do usuário ativo |
 | [`web/pages/usuario.html`](../../web/pages/usuario.html) | Tela de gestão de usuários |
-| [`web/pages/index.html`](../../web/pages/index.html) | Botão e modal do Perfil |
+| [`web/pages/menu.html`](../../web/pages/menu.html) | Menu, com o botão e o modal do Perfil |

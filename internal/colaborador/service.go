@@ -90,6 +90,8 @@ func (s *Service) create(
 		return result, errs.NewForbiddenError()
 	}
 
+	colaborador = colaborador.normalizar()
+
 	err := webutil.ValidateStruct(colaborador)
 	if err != nil {
 		return result, errs.NewValidationError(err.Error())
@@ -104,34 +106,124 @@ func (s *Service) create(
 
 	colaboradorCreate := colaborador.toRepositoryCreate()
 
-	existTagCadastrada := false
-	existMatriculaCadastrada := false
-
 	for _, colab := range colaboradoresRepository {
 		if colab.Tag == colaboradorCreate.Tag {
-			existTagCadastrada = true
-			break
-		}
-
-		if colab.Matricula == colaboradorCreate.Matricula {
-			existMatriculaCadastrada = true
-			break
+			return result, errs.NewValidationError("Tag ja cadastrada")
 		}
 	}
 
-	if existMatriculaCadastrada {
-		return result, errs.NewValidationError("Matricula ja cadastrada.")
+	foto, err := processarFoto(colaborador.Foto)
+	if err != nil {
+		return result, err
 	}
+	colaboradorCreate.TemFoto = true
 
-	if existTagCadastrada {
-		return result, errs.NewValidationError("Tag ja cadastrada")
-	}
-
-	err = s.repository.Create(ctx, colaboradorCreate)
+	err = s.repository.Create(ctx, colaboradorCreate, foto)
 	if err != nil {
 		return result, err
 	}
 	return colaboradorCreate.toColaborador(), nil
+}
+
+func (s *Service) update(
+	ctx context.Context,
+	idColaborador string,
+	request UpdateRequest,
+	usuarioAutenticado helpauth.UsuarioAutenticado,
+) (Colaborador, error) {
+	var result Colaborador
+
+	if !helpauth.PerfilIsAdmin(usuarioAutenticado) {
+		return result, errs.NewForbiddenError()
+	}
+
+	colaboradorID, err := uuid.Parse(idColaborador)
+	if err != nil {
+		return result, errs.NewValidationError("ID inválido")
+	}
+
+	request = request.normalizar()
+
+	if err := webutil.ValidateStruct(request); err != nil {
+		return result, errs.NewValidationError(err.Error())
+	}
+
+	colaboradorRepository, err := s.repository.ByID(ctx, colaboradorID)
+	if err != nil {
+		return result, err
+	}
+
+	colaboradores, err := s.repository.All(ctx, nil)
+	if err != nil {
+		return result, err
+	}
+
+	for _, colab := range colaboradores {
+		if colab.ID != colaboradorID && colab.Tag == request.Tag {
+			return result, errs.NewValidationError("Tag ja cadastrada")
+		}
+	}
+
+	colaboradorRepository.Nome = request.Nome
+	colaboradorRepository.Tag = request.Tag
+	colaboradorRepository.Setor = request.Setor
+
+	if err := s.repository.Update(ctx, colaboradorRepository); err != nil {
+		return result, err
+	}
+
+	return colaboradorRepository.toColaborador(), nil
+}
+
+func (s *Service) foto(
+	ctx context.Context,
+	idColaborador string,
+	usuarioAutenticado helpauth.UsuarioAutenticado,
+) ([]byte, error) {
+	if !helpauth.PerfilIsAdmin(usuarioAutenticado) {
+		return nil, errs.NewForbiddenError()
+	}
+
+	colaboradorID, err := uuid.Parse(idColaborador)
+	if err != nil {
+		return nil, errs.NewValidationError("ID inválido")
+	}
+
+	return s.repository.Foto(ctx, colaboradorID)
+}
+
+func (s *Service) atualizarFoto(
+	ctx context.Context,
+	idColaborador string,
+	request FotoRequest,
+	usuarioAutenticado helpauth.UsuarioAutenticado,
+) (Colaborador, error) {
+	var result Colaborador
+
+	if !helpauth.PerfilIsAdmin(usuarioAutenticado) {
+		return result, errs.NewForbiddenError()
+	}
+
+	colaboradorID, err := uuid.Parse(idColaborador)
+	if err != nil {
+		return result, errs.NewValidationError("ID inválido")
+	}
+
+	foto, err := processarFoto(request.Foto)
+	if err != nil {
+		return result, err
+	}
+
+	if err := s.repository.AtualizarFoto(ctx, colaboradorID, foto); err != nil {
+		return result, err
+	}
+
+	colaboradorRepository, err := s.repository.ByID(ctx, colaboradorID)
+	if err != nil {
+		return result, err
+	}
+
+	return colaboradorRepository.toColaborador(), nil
 }
 
 func (s *Service) alterarSituacao(

@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"time"
 
 	"github/manoelmarquesfor/flowtime/internal/errs"
 
@@ -49,12 +50,28 @@ func (r *Repository) UsuarioByEmail(ctx context.Context, email string) (Usuario,
 func (r *Repository) SaveSessao(ctx context.Context, sessaoID *uuid.UUID, usuarioID uuid.UUID) error {
 	query := `
 		UPDATE usuario 
-			SET sessao_id = ? 
+			SET sessao_id = ?,
+				dt_login = ?
 		WHERE id = ?`
 
-	_, err := r.db.ExecContext(ctx, query, sessaoID, usuarioID)
+	_, err := r.db.ExecContext(ctx, query, sessaoID, time.Now().UTC(), usuarioID)
 	if err != nil {
 		return errs.NewRepositoryError("Erro ao salvar sessão do usuário: " + err.Error())
+	}
+
+	return nil
+}
+
+// ClearSessao encerra a sessão pelo ID da sessão (não pelo ID do usuário).
+func (r *Repository) ClearSessao(ctx context.Context, sessaoID uuid.UUID) error {
+	query := `
+		UPDATE usuario
+			SET sessao_id = NULL
+		WHERE sessao_id = ?`
+
+	_, err := r.db.ExecContext(ctx, query, sessaoID)
+	if err != nil {
+		return errs.NewRepositoryError("Erro ao encerrar sessão: " + err.Error())
 	}
 
 	return nil

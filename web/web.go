@@ -17,13 +17,12 @@ var (
 )
 
 func Setup(router *chi.Mux) {
-	router.Get("/", servePage("index.html"))
+	router.Get("/", servePage("ponto-tag.html"))
+	router.Get("/menu", servePage("menu.html"))
 	router.Get("/login", servePage("login.html"))
 	router.Get("/colaboradores", servePage("colaboradores.html"))
 	router.Get("/feriado", servePage("feriado.html"))
 	router.Get("/relatorio", servePage("relatorio.html"))
-	router.Get("/ponto-matricula", servePage("ponto-matricula.html"))
-	router.Get("/ponto-tag", servePage("ponto-tag.html"))
 	router.Get("/usuario", servePage("usuario.html"))
 
 	router.Handle("/assets/*",

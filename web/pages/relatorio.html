@@ -101,10 +101,8 @@
             border: 1px solid var(--border);
             background: rgba(0, 0, 0, 0.2);
             transition: color 0.2s ease;
-            /* Transição suave apenas na cor */
         }
 
-        /* Define apenas a cor do texto */
         .status-select.Normal {
             color: #28c76f;
         }
@@ -133,7 +131,7 @@
 <body>
     <div class="container wide">
         <div class="page-header">
-            <a href="/" class="back-link">&larr; Menu principal</a>
+            <a href="/menu" class="back-link">&larr; Menu principal</a>
             <h1>📊 Relatório de Pontos</h1>
             <div style="width:140px;flex-shrink:0;"></div>
         </div>
@@ -143,11 +141,11 @@
             <div class="form-grid">
                 <div class="field">
                     <label for="dataInicio">Data Inicial</label>
-                    <input type="date" id="dataInicio">
+                    <input type="date" id="dataInicio" required>
                 </div>
                 <div class="field">
                     <label for="dataFim">Data Final</label>
-                    <input type="date" id="dataFim">
+                    <input type="date" id="dataFim" required>
                 </div>
                 <div class="field">
                     <label for="colaboradorSelect">Colaborador</label>
@@ -205,6 +203,20 @@
             { value: 'Ferias', label: 'Férias' },
         ];
 
+        let gerandoPreenchimento = false;
+
+        // Consultar exige período e colaborador (ou "Todos"); gerar o preenchimento exige só o período.
+        function atualizarBotoesFiltro() {
+            const periodo = dataInicioInput.value !== '' && dataFimInput.value !== '';
+            const consultarBtn = document.getElementById('consultarBtn');
+            const gerarBtn = document.getElementById('gerarBtn');
+
+            consultarBtn.disabled = !periodo || colaboradorSelect.value === '';
+            consultarBtn.title = consultarBtn.disabled ? 'Preencha o período e o colaborador' : '';
+            gerarBtn.disabled = gerandoPreenchimento || !periodo;
+            gerarBtn.title = periodo ? '' : 'Preencha o período';
+        }
+
         // ── Init ─────────────────────────────────────────────────────────────────
         function init() {
             const downloadBtn = document.getElementById('downloadBtn');
@@ -217,10 +229,14 @@
             dataInicioInput.addEventListener('change', handleDataInicioChange);
             dataFimInput.addEventListener('change', handleDataFimChange);
             document.getElementById('ativoCheckbox').addEventListener('change', handleStatusChange);
+            [dataInicioInput, dataFimInput].forEach(campo => campo.addEventListener('input', atualizarBotoesFiltro));
+            [dataInicioInput, dataFimInput, colaboradorSelect].forEach(campo => campo.addEventListener('change', atualizarBotoesFiltro));
+            atualizarBotoesFiltro();
 
             setTimeout(() => {
                 colaboradorSelect.value = 'todos';
                 selectedCollaboratorId = 'todos';
+                atualizarBotoesFiltro();
                 loadRelatorio();
             }, 100);
         }
@@ -251,11 +267,9 @@
         // ── Collaborators ────────────────────────────────────────────────────────
         async function loadCollaborators() {
             try {
-                // apiFetch lida com try/catch e toast interno
                 const data = await apiFetch(`/colaborador/?ativo=${ativoStatus}`);
                 renderSelectOptions(data);
             } catch (error) {
-                // Erro já tratado no utils.js
             }
         }
 
@@ -269,6 +283,7 @@
                 colaboradorSelect.appendChild(o);
             });
             colaboradorSelect.value = selectedValue;
+            atualizarBotoesFiltro();
         }
 
         function handleStatusChange() {
@@ -345,7 +360,6 @@
 
             const COLUMNS = [
                 { label: 'Colaborador', key: 'colaborador.nome', cls: '' },
-                { label: 'Matrícula', key: 'colaborador.matricula', cls: 'col-center' },
                 { label: 'Data', key: 'data', cls: 'col-center' },
                 { label: 'Dia', key: 'dia_semana', cls: 'col-center' },
                 { label: 'Status', key: 'status', cls: 'col-center' },
@@ -421,7 +435,6 @@
 
             const textCells = [
                 { text: record.colaborador?.nome || 'N/A', cls: 'col-text' },
-                { text: record.colaborador?.matricula || 'N/A', cls: 'col-text col-center' },
                 { text: formatDate(record.data), cls: 'col-center' },
                 { text: record.dia_semana || '-', cls: 'col-center' },
             ];
@@ -432,18 +445,14 @@
                 tr.appendChild(td);
             });
 
-            // Status select
             const tdStatus = document.createElement('td');
             tdStatus.className = 'col-center';
             const selStatus = document.createElement('select');
 
-            // Função auxiliar para atualizar APENAS a classe de cor
             const updateStatusColor = (val) => {
-                // Removemos todas as classes de cor possíveis antes de aplicar a nova
                 selStatus.className = `status-select ${val}`;
             };
 
-            // Aplica a cor inicial (do record)
             updateStatusColor(record.status || '');
 
             const currentStatus = record.status || '';
@@ -464,7 +473,6 @@
             tdStatus.appendChild(selStatus);
             tr.appendChild(tdStatus);
 
-            // Horários
             const horarCells = [
                 { text: record.entrada1 ? formatTime(record.entrada1) : '-' },
                 { text: record.saida1 ? formatTime(record.saida1) : '-' },
@@ -480,7 +488,6 @@
                 tr.appendChild(td);
             });
 
-            // Observação
             const tdObs = document.createElement('td');
             const obsInput = document.createElement('input');
             obsInput.type = 'text';
@@ -518,7 +525,6 @@
                 });
                 showToast('Registro atualizado!', 'success');
             } catch (error) {
-                // Erro do utils.js
             }
         }
 
@@ -550,7 +556,8 @@
             }
 
             const gerarBtn = document.getElementById('gerarBtn');
-            gerarBtn.disabled = true;
+            gerandoPreenchimento = true;
+            atualizarBotoesFiltro();
             gerarBtn.innerHTML = '⏳ Gerando...';
 
             try {
@@ -563,9 +570,9 @@
                 showToast(res.detail || 'Preenchimento gerado com sucesso!', 'success');
                 loadRelatorio();
             } catch (error) {
-                // Erro já emitido pelo wrapper apiFetch
             } finally {
-                gerarBtn.disabled = false;
+                gerandoPreenchimento = false;
+                atualizarBotoesFiltro();
                 gerarBtn.innerHTML = '⚙️ Gerar Preenchimento';
             }
         }

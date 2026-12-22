@@ -1,4 +1,3 @@
-// Container de Toasts injetado dinamicamente
 const toastContainer = document.createElement('div');
 toastContainer.id = 'toast-container';
 document.body.appendChild(toastContainer);
@@ -6,10 +5,17 @@ document.body.appendChild(toastContainer);
 function showToast(message, type = 'info') {
     const toast = document.createElement('div');
     toast.className = `toast ${type}`;
-    toast.innerHTML = `
-        <span>${message}</span>
-        <span style="cursor:pointer; margin-left:15px; opacity:0.7" onclick="this.parentElement.remove()">✕</span>
-    `;
+
+    // textContent: a mensagem pode trazer texto do servidor e nunca deve virar HTML.
+    const texto = document.createElement('span');
+    texto.textContent = message;
+
+    const fechar = document.createElement('span');
+    fechar.textContent = '✕';
+    fechar.style.cssText = 'cursor:pointer; margin-left:15px; opacity:0.7';
+    fechar.addEventListener('click', () => toast.remove());
+
+    toast.append(texto, fechar);
     toastContainer.appendChild(toast);
     setTimeout(() => {
         toast.style.animation = 'fadeOutToast 0.3s ease forwards';
@@ -17,7 +23,6 @@ function showToast(message, type = 'info') {
     }, 2000);
 }
 
-// Wrapper padronizado para Fetch (reduz repetição nos forms)
 async function apiFetch(url, options = {}) {
 
     try {
@@ -72,7 +77,6 @@ async function checkAuth() {
     }
 }
 
-// Usuário logado ({ id, nome, email, perfil, ativo }) ou null se não houver sessão válida.
 async function getUsuarioLogado() {
     const res = await rawFetch("/usuario/perfil");
     if (!res.ok) return null;
@@ -83,7 +87,6 @@ function perfilIsAdmin(usuario) {
     return usuario?.perfil === "ADMIN" || usuario?.perfil === "MASTER";
 }
 
-// Telas só de ADMIN e MASTER: sem sessão vai para o login; USER volta para a tela inicial.
 async function exigirAdmin() {
     const usuario = await getUsuarioLogado();
 
@@ -93,14 +96,13 @@ async function exigirAdmin() {
     }
 
     if (!perfilIsAdmin(usuario)) {
-        window.location.href = "/";
+        window.location.href = "/menu";
         return null;
     }
 
     return usuario;
 }
 
-// Mostra "usados/limite" abaixo de cada campo com maxlength, para o limite ficar visível.
 function adicionarContadores(raiz = document) {
     raiz.querySelectorAll("input[maxlength], textarea[maxlength]").forEach(campo => {
         if (campo.dataset.contador) return;
@@ -119,5 +121,59 @@ function adicionarContadores(raiz = document) {
         campo.addEventListener("input", atualizar);
         campo.form?.addEventListener("reset", () => setTimeout(atualizar));
         atualizar();
+    });
+}
+
+// Campo obrigatório só com espaços conta como vazio, como no back.
+function camposValidos(form) {
+    return [...form.elements].every(campo => {
+        if (!campo.willValidate) return true;
+        if (campo.required && campo.type !== "file" && typeof campo.value === "string" && campo.value.trim() === "") {
+            return false;
+        }
+        return campo.checkValidity();
+    });
+}
+
+// Mantém os botões de envio do form desativados enquanto faltar um campo obrigatório ou durante o envio.
+// regraExtra cobre o que os atributos do HTML não expressam. Depois de preencher campos por código,
+// chame form.atualizarEnvio(), porque isso não dispara eventos.
+function exigirCamposObrigatorios(form, regraExtra = () => true) {
+    const botoes = form.querySelectorAll("button[type='submit']");
+
+    const atualizar = () => {
+        const valido = camposValidos(form) && regraExtra();
+        botoes.forEach(botao => {
+            botao.disabled = form.dataset.enviando === "true" || !valido;
+            botao.title = valido ? "" : "Preencha os campos obrigatórios";
+        });
+    };
+
+    form.atualizarEnvio = atualizar;
+    form.addEventListener("input", atualizar);
+    form.addEventListener("change", atualizar);
+    form.addEventListener("reset", () => setTimeout(atualizar));
+    atualizar();
+}
+
+function marcarEnviando(form, enviando) {
+    if (enviando) {
+        form.dataset.enviando = "true";
+    } else {
+        delete form.dataset.enviando;
+    }
+    form.atualizarEnvio?.();
+}
+
+// Use em todo dado vindo da API que entra em HTML montado como texto (innerHTML),
+// para que um nome como "<img onerror=...>" apareça como texto em vez de executar.
+function escaparHtml(valor) {
+    const entidades = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+    return String(valor ?? "").replace(/[&<>"']/g, c => entidades[c]);
+}
+
+function aplicarTooltips(raiz = document) {
+    raiz.querySelectorAll(".truncar").forEach(el => {
+        el.title = el.textContent.trim();
     });
 }

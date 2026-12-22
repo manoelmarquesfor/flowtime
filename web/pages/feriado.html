@@ -24,7 +24,7 @@
 <body>
     <div class="container">
         <div class="page-header">
-            <a href="/" class="back-link">← Menu principal</a>
+            <a href="/menu" class="back-link">← Menu principal</a>
             <h1>📅 Gestão de Feriados</h1>
             <div style="width:100px; flex-shrink:0;"></div>
         </div>
@@ -52,7 +52,7 @@
                 <div class="filter-bar">
                     <div class="field" style="flex-direction: row; align-items: center">
                         <label>Ano:</label>
-                        <input id="input-ano" type="number" style="width: 120px" min="2000" max="2099" />
+                        <input id="input-ano" type="number" style="width: 120px" min="2000" max="2099" required />
                     </div>
                     <button id="btn-buscar" class="btn-secondary">Buscar</button>
                 </div>
@@ -81,14 +81,17 @@
                 const dataBr = f.data.split('-').reverse().join('/');
                 html += `
                     <tr>
-                        <td><strong>${dataBr}</strong></td>
-                        <td>${f.descricao || '-'}</td>
-                        <td><button class="btn-danger" style="padding: 6px 12px; font-size: 0.8rem" onclick="remover('${f.data}')">Excluir</button></td>
+                        <td><strong>${escaparHtml(dataBr)}</strong></td>
+                        <td>${escaparHtml(f.descricao || '-')}</td>
+                        <td><button class="btn-danger" style="padding: 6px 12px; font-size: 0.8rem" data-data="${escaparHtml(f.data)}">Excluir</button></td>
                     </tr>
                 `;
             });
             html += `</tbody></table>`;
             container.innerHTML = html;
+            container.querySelectorAll("button[data-data]").forEach(botao => {
+                botao.addEventListener("click", () => remover(botao.dataset.data));
+            });
         }
 
         async function buscarFeriados() {
@@ -113,8 +116,9 @@
 
         document.getElementById("form-cadastro").addEventListener("submit", async (e) => {
             e.preventDefault();
-            const btn = e.target.querySelector('button');
-            btn.disabled = true;
+            const form = e.target;
+            if (form.dataset.enviando || !camposValidos(form)) return;
+            marcarEnviando(form, true);
             try {
                 const payload = {
                     data: e.target.data.value,
@@ -128,11 +132,17 @@
                 showToast("Feriado cadastrado com sucesso!", "success");
                 e.target.reset();
                 if (payload.data.startsWith(inputAno.value)) buscarFeriados();
-            } catch (e) { } finally { btn.disabled = false; }
+            } catch (e) { } finally { marcarEnviando(form, false); }
         });
 
-        document.getElementById("btn-buscar").addEventListener("click", buscarFeriados);
+        const btnBuscar = document.getElementById("btn-buscar");
+        const atualizarBuscar = () => { btnBuscar.disabled = !inputAno.checkValidity(); };
+        inputAno.addEventListener("input", atualizarBuscar);
+        atualizarBuscar();
+
+        btnBuscar.addEventListener("click", buscarFeriados);
         adicionarContadores(document.getElementById("form-cadastro"));
+        exigirCamposObrigatorios(document.getElementById("form-cadastro"));
 
         exigirAdmin().then(usuario => { if (usuario) buscarFeriados(); });
     </script>

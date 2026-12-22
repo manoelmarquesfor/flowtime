@@ -18,6 +18,7 @@ import (
 	"github/manoelmarquesfor/flowtime/internal/feriado"
 	"github/manoelmarquesfor/flowtime/internal/helpauth"
 	"github/manoelmarquesfor/flowtime/internal/middleware"
+	"github/manoelmarquesfor/flowtime/internal/ponto"
 	"github/manoelmarquesfor/flowtime/internal/usuario"
 	"github/manoelmarquesfor/flowtime/web"
 
@@ -27,9 +28,16 @@ import (
 
 const (
 	HEADERTIMEOUT time.Duration = 10 * time.Second
+
+	timeoutHealthcheck = 3 * time.Second
 )
 
 func main() {
+	// A imagem distroless não tem shell nem wget: o Compose chama o próprio binário.
+	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
+		os.Exit(healthcheck())
+	}
+
 	log.Println("Iniciando o servidor...")
 
 	config, err := config.LoadConfig()
@@ -74,18 +82,21 @@ func setupServer(config *config.Config) *http.Server {
 	}
 
 	helpauthRepository := helpauth.NewRepository(database)
-	validateSessaoMiddleware := middleware.NewValidateSessaoMiddleware(helpauthRepository)
+	validateSessaoMiddleware := middleware.NewValidateSessaoMiddleware(helpauthRepository, config.Sessao.Duracao())
+
+	pontoBroker := ponto.NewBroker()
 
 	router := chi.NewRouter()
 	middleware.Setup(router)
 	web.Setup(router)
 
 	router.Route("/api", func(api chi.Router) {
-		setupHealthCheckRouter(api)
-		setupRouterAuth(api, database)
+		setupHealthCheckRouter(api, database)
+		setupRouterAuth(api, database, validateSessaoMiddleware, config.Sessao)
 		setupRouterUsuario(api, database, validateSessaoMiddleware)
 		setupRouterFeriado(api, database, validateSessaoMiddleware)
 		setupRouterColaborador(api, database, validateSessaoMiddleware)
+		setupRouterPonto(api, pontoBroker)
 	})
 	srv := &http.Server{
 		Addr:              fmt.Sprintf(":%d", config.Server.Port),
@@ -97,12 +108,17 @@ func setupServer(config *config.Config) *http.Server {
 	return srv
 }
 
-func setupRouterAuth(router chi.Router, database *sqlx.DB) {
+func setupRouterAuth(
+	router chi.Router,
+	database *sqlx.DB,
+	validateSessaoMiddleware *middleware.ValidateSessaoMiddleware,
+	configSessao config.Sessao,
+) {
 	authRepository := auth.NewRepository(database)
 	authService := auth.NewService(authRepository)
-	authHandler := auth.NewHandler(authService)
+	authHandler := auth.NewHandler(authService, configSessao.Duracao())
 
-	authHandler.RegisterRoutes(router)
+	authHandler.RegisterRoutes(router, validateSessaoMiddleware)
 }
 
 func setupRouterUsuario(
@@ -141,8 +157,52 @@ func setupRouterColaborador(
 	colaboradorHandler.RegisterRoutes(router, validateSessaoMiddleware)
 }
 
-func setupHealthCheckRouter(router chi.Router) {
-	router.Get("/health", func(w http.ResponseWriter, _ *http.Request) {
+func setupRouterPonto(router chi.Router, broker *ponto.Broker) {
+	pontoHandler := ponto.NewHandler(broker)
+
+	pontoHandler.RegisterRoutes(router)
+}
+
+func setupHealthCheckRouter(router chi.Router, database *sqlx.DB) {
+	router.Get("/health", func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), timeoutHealthcheck)
+		defer cancel()
+
+		if err := database.PingContext(ctx); err != nil {
+			log.Printf("healthcheck: banco indisponível: %v", err)
+			w.WriteHeader(http.StatusServiceUnavailable)
+
+			return
+		}
+
 		w.WriteHeader(http.StatusOK)
 	})
+}
+
+// healthcheck devolve o código de saída esperado pelo Docker: 0 saudável, 1 com problema.
+func healthcheck() int {
+	cfg, err := config.LoadConfig()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+
+		return 1
+	}
+
+	client := http.Client{Timeout: timeoutHealthcheck}
+
+	resp, err := client.Get(fmt.Sprintf("http://127.0.0.1:%d/api/health", cfg.Server.Port))
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+
+		return 1
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		fmt.Fprintf(os.Stderr, "healthcheck: status %d\n", resp.StatusCode)
+
+		return 1
+	}
+
+	return 0
 }
