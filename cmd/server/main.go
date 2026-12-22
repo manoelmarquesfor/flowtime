@@ -28,9 +28,16 @@ import (
 
 const (
 	HEADERTIMEOUT time.Duration = 10 * time.Second
+
+	timeoutHealthcheck = 3 * time.Second
 )
 
 func main() {
+	// A imagem distroless não tem shell nem wget: o Compose chama o próprio binário.
+	if len(os.Args) > 1 && os.Args[1] == "healthcheck" {
+		os.Exit(healthcheck())
+	}
+
 	log.Println("Iniciando o servidor...")
 
 	config, err := config.LoadConfig()
@@ -84,7 +91,7 @@ func setupServer(config *config.Config) *http.Server {
 	web.Setup(router)
 
 	router.Route("/api", func(api chi.Router) {
-		setupHealthCheckRouter(api)
+		setupHealthCheckRouter(api, database)
 		setupRouterAuth(api, database, validateSessaoMiddleware, config.Sessao)
 		setupRouterUsuario(api, database, validateSessaoMiddleware)
 		setupRouterFeriado(api, database, validateSessaoMiddleware)
@@ -156,8 +163,46 @@ func setupRouterPonto(router chi.Router, broker *ponto.Broker) {
 	pontoHandler.RegisterRoutes(router)
 }
 
-func setupHealthCheckRouter(router chi.Router) {
-	router.Get("/health", func(w http.ResponseWriter, _ *http.Request) {
+func setupHealthCheckRouter(router chi.Router, database *sqlx.DB) {
+	router.Get("/health", func(w http.ResponseWriter, r *http.Request) {
+		ctx, cancel := context.WithTimeout(r.Context(), timeoutHealthcheck)
+		defer cancel()
+
+		if err := database.PingContext(ctx); err != nil {
+			log.Printf("healthcheck: banco indisponível: %v", err)
+			w.WriteHeader(http.StatusServiceUnavailable)
+
+			return
+		}
+
 		w.WriteHeader(http.StatusOK)
 	})
+}
+
+// healthcheck devolve o código de saída esperado pelo Docker: 0 saudável, 1 com problema.
+func healthcheck() int {
+	cfg, err := config.LoadConfig()
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+
+		return 1
+	}
+
+	client := http.Client{Timeout: timeoutHealthcheck}
+
+	resp, err := client.Get(fmt.Sprintf("http://127.0.0.1:%d/api/health", cfg.Server.Port))
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+
+		return 1
+	}
+	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		fmt.Fprintf(os.Stderr, "healthcheck: status %d\n", resp.StatusCode)
+
+		return 1
+	}
+
+	return 0
 }

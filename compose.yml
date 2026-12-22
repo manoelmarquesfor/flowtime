@@ -20,7 +20,7 @@ services:
       - flowtime-data:/app/data
 
     healthcheck:
-      test: [ "CMD-SHELL", "wget -qO- http://localhost:8000/api/health || exit 1" ]
+      test: [ "CMD", "/app/flowtime", "healthcheck" ]
       interval: 180s
       timeout: 10s
       retries: 3
