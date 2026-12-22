@@ -75,6 +75,14 @@ Na primeira execucao, o banco e criado com um usuario MASTER padrao:
 
 > **Importante:** essa senha e publica. Logo apos subir o projeto, entre com esse usuario e troque a senha em **Perfil**, no menu.
 
+### Backup do banco
+
+O SQLite roda em modo WAL: alem de `data/flowtime.db`, existem `flowtime.db-wal` e `flowtime.db-shm`. Copiar so o `.db` com a aplicacao rodando pode gerar um backup incompleto. Pare a aplicacao antes de copiar a pasta `data`, ou gere uma copia consistente com ela rodando:
+
+```bash
+sqlite3 data/flowtime.db "VACUUM INTO 'backup.db'"
+```
+
 ## Comandos uteis
 
 - `make help`: lista todos os comandos disponiveis
