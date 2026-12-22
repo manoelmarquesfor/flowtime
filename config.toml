@@ -7,3 +7,12 @@ shutdown_timeout=2
 
 [sessao]
 duracao_horas=24
+
+[ponto]
+fuso="America/Fortaleza"
+intervalo_minimo_minutos=1
+max_batidas_dia=6
+
+[[ponto.aparelhos]]
+nome="Leitor da entrada"
+token="troque-este-token-do-aparelho"

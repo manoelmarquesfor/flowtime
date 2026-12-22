@@ -79,6 +79,8 @@ Na primeira execucao, o banco e criado com um usuario MASTER padrao:
 
 As configuracoes ficam no `config.toml`, na raiz do projeto. Os campos, as regras e como alterar no container estao em [doc/config](doc/config/README.md).
 
+> **Importante:** o token do aparelho de ponto no `config.toml` e um exemplo publico. Troque por um valor aleatorio antes de usar, como explicado em [doc/config](doc/config/README.md#pontoaparelhos).
+
 ### Backup do banco
 
 O SQLite roda em modo WAL: alem de `data/flowtime.db`, existem `flowtime.db-wal` e `flowtime.db-shm`. Copiar so o `.db` com a aplicacao rodando pode gerar um backup incompleto. Pare a aplicacao antes de copiar a pasta `data`, ou gere uma copia consistente com ela rodando:
