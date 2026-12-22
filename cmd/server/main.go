@@ -75,7 +75,7 @@ func setupServer(config *config.Config) *http.Server {
 	}
 
 	helpauthRepository := helpauth.NewRepository(database)
-	validateSessaoMiddleware := middleware.NewValidateSessaoMiddleware(helpauthRepository)
+	validateSessaoMiddleware := middleware.NewValidateSessaoMiddleware(helpauthRepository, config.Sessao.Duracao())
 
 	pontoBroker := ponto.NewBroker()
 
@@ -85,7 +85,7 @@ func setupServer(config *config.Config) *http.Server {
 
 	router.Route("/api", func(api chi.Router) {
 		setupHealthCheckRouter(api)
-		setupRouterAuth(api, database, validateSessaoMiddleware)
+		setupRouterAuth(api, database, validateSessaoMiddleware, config.Sessao)
 		setupRouterUsuario(api, database, validateSessaoMiddleware)
 		setupRouterFeriado(api, database, validateSessaoMiddleware)
 		setupRouterColaborador(api, database, validateSessaoMiddleware)
@@ -105,10 +105,11 @@ func setupRouterAuth(
 	router chi.Router,
 	database *sqlx.DB,
 	validateSessaoMiddleware *middleware.ValidateSessaoMiddleware,
+	configSessao config.Sessao,
 ) {
 	authRepository := auth.NewRepository(database)
 	authService := auth.NewService(authRepository)
-	authHandler := auth.NewHandler(authService)
+	authHandler := auth.NewHandler(authService, configSessao.Duracao())
 
 	authHandler.RegisterRoutes(router, validateSessaoMiddleware)
 }

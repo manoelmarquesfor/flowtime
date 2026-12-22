@@ -2,6 +2,7 @@ package auth
 
 import (
 	"net/http"
+	"time"
 
 	"github/manoelmarquesfor/flowtime/internal/errs"
 	"github/manoelmarquesfor/flowtime/internal/helpauth"
@@ -12,12 +13,14 @@ import (
 )
 
 type Handler struct {
-	service *Service
+	service       *Service
+	duracaoSessao time.Duration
 }
 
-func NewHandler(service *Service) *Handler {
+func NewHandler(service *Service, duracaoSessao time.Duration) *Handler {
 	return &Handler{
-		service: service,
+		service:       service,
+		duracaoSessao: duracaoSessao,
 	}
 }
 
@@ -46,7 +49,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	webutil.SetSessionCookie(w, sessionID)
+	webutil.SetSessionCookie(w, sessionID, h.duracaoSessao)
 
 	loginResponse := LoginResponse{
 		Detail: "Login efetuado com sucesso",

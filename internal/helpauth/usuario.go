@@ -1,6 +1,10 @@
 package helpauth
 
-import "github.com/google/uuid"
+import (
+	"database/sql"
+
+	"github.com/google/uuid"
+)
 
 type UsuarioAutenticado struct {
 	ID     uuid.UUID
@@ -21,9 +25,10 @@ func (u *UsuarioRepository) ToUsuarioAutenticado() *UsuarioAutenticado {
 }
 
 type UsuarioRepository struct {
-	ID     uuid.UUID `db:"id"`
-	Nome   string    `db:"nome"`
-	Email  string    `db:"email"`
-	Perfil string    `db:"perfil"`
-	Ativo  bool      `db:"ativo"`
+	ID      uuid.UUID    `db:"id"`
+	Nome    string       `db:"nome"`
+	Email   string       `db:"email"`
+	Perfil  string       `db:"perfil"`
+	Ativo   bool         `db:"ativo"`
+	DtLogin sql.NullTime `db:"dt_login"`
 }

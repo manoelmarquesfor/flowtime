@@ -75,6 +75,17 @@ Na primeira execucao, o banco e criado com um usuario MASTER padrao:
 
 > **Importante:** essa senha e publica. Logo apos subir o projeto, entre com esse usuario e troque a senha em **Perfil**, no menu.
 
+### Configuracao
+
+O `config.toml` fica na raiz do projeto (e em `/app` no container):
+
+| Secao | Campo | O que faz |
+|---|---|---|
+| `[database]` | `name` | Nome do arquivo do banco, dentro de `data/` |
+| `[server]` | `port` | Porta HTTP |
+| `[server]` | `shutdown_timeout` | Segundos de espera para encerrar as conexoes ao desligar |
+| `[sessao]` | `duracao_horas` | Horas que o login vale, de 1 a 720 |
+
 ### Backup do banco
 
 O SQLite roda em modo WAL: alem de `data/flowtime.db`, existem `flowtime.db-wal` e `flowtime.db-shm`. Copiar so o `.db` com a aplicacao rodando pode gerar um backup incompleto. Pare a aplicacao antes de copiar a pasta `data`, ou gere uma copia consistente com ela rodando:

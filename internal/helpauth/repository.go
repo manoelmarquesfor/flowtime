@@ -30,7 +30,8 @@ func (r *Repository) UsuarioBySessao(ctx context.Context, sessaoID uuid.UUID) (U
 			nome,
 			email,
 			perfil,
-			ativo					
+			ativo,
+			dt_login
 		FROM usuario WHERE sessao_id = ?`
 
 	err := r.db.GetContext(ctx, &usuario, query, sessaoID)
