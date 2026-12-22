@@ -45,9 +45,43 @@
         }
 
         .status-select {
-            min-width: 140px;
+            width: auto;
+            min-width: 160px;
             padding: 6px 10px;
             font-size: 0.85rem;
+        }
+
+        .alterado-icon {
+            position: relative;
+            margin-left: 6px;
+            padding: 2px;
+            font-size: 1rem;
+            color: var(--warning);
+            cursor: help;
+        }
+
+        /* Tooltip próprio: o title nativo demora a aparecer e quase não se acerta num ícone tão pequeno. */
+        .alterado-icon::after {
+            content: attr(data-tooltip);
+            position: absolute;
+            bottom: calc(100% + 6px);
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 4px 8px;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: var(--panel);
+            color: var(--text);
+            font-size: 0.75rem;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity .15s ease;
+            z-index: 10;
+        }
+
+        .alterado-icon:hover::after {
+            opacity: 1;
         }
 
         .observacao-input {
@@ -144,7 +178,7 @@
                     <input type="date" id="dataInicio" required>
                 </div>
                 <div class="field">
-                    <label for="dataFim">Data Final</label>
+                    <label for="dataFim">Data Final (máx. 32 dias)</label>
                     <input type="date" id="dataFim" required>
                 </div>
                 <div class="field">
@@ -191,6 +225,10 @@
 
         let selectedCollaboratorId = null;
         let ativoStatus = true;
+        // Ajustar status e observação e gerar o preenchimento são só para ADMIN e MASTER.
+        const MAX_DIAS_PERIODO = 32;
+        let usuarioLogado = null;
+        let ehAdmin = false;
 
         const STATUS_OPTIONS = [
             { value: '', label: 'Não Selecionado' },
@@ -218,9 +256,19 @@
         }
 
         // ── Init ─────────────────────────────────────────────────────────────────
-        function init() {
+        async function init() {
             const downloadBtn = document.getElementById('downloadBtn');
             downloadBtn.disabled = true;
+            downloadBtn.title = 'Em breve';
+
+            const usuario = await getUsuarioLogado();
+            if (!usuario) {
+                window.location.href = '/login';
+                return;
+            }
+            usuarioLogado = usuario;
+            ehAdmin = perfilIsAdmin(usuario);
+            document.getElementById('gerarBtn').hidden = !ehAdmin;
 
             setInitialDates();
             loadCollaborators();
@@ -247,18 +295,37 @@
             tomorrow.setDate(tomorrow.getDate() + 1);
             dataInicioInput.valueAsDate = today;
             dataFimInput.valueAsDate = tomorrow;
+            limitarDataFim();
+        }
+
+        // O back recusa períodos maiores; o calendário da data final já não deixa passar do limite.
+        function limitarDataFim() {
+            if (!dataInicioInput.value) return;
+            const max = new Date(dataInicioInput.value + 'T00:00:00Z');
+            max.setUTCDate(max.getUTCDate() + MAX_DIAS_PERIODO - 1);
+            dataFimInput.min = dataInicioInput.value;
+            dataFimInput.max = max.toISOString().slice(0, 10);
         }
 
         function handleDataInicioChange() {
-            if (new Date(dataFimInput.value) < new Date(dataInicioInput.value))
-                dataFimInput.valueAsDate = new Date(dataInicioInput.value);
+            limitarDataFim();
+            if (dataFimInput.value < dataFimInput.min) dataFimInput.value = dataFimInput.min;
+            if (dataFimInput.value > dataFimInput.max) {
+                dataFimInput.value = dataFimInput.max;
+                showToast(`O período pode ter no máximo ${MAX_DIAS_PERIODO} dias`, 'warning');
+            }
             loadRelatorio();
         }
 
         function handleDataFimChange() {
-            if (new Date(dataFimInput.value) < new Date(dataInicioInput.value)) {
-                dataFimInput.valueAsDate = new Date(dataInicioInput.value);
+            if (dataFimInput.value < dataInicioInput.value) {
+                dataFimInput.value = dataInicioInput.value;
                 showToast('Data final não pode ser menor que a inicial', 'warning');
+                return;
+            }
+            if (dataFimInput.value > dataFimInput.max) {
+                dataFimInput.value = dataFimInput.max;
+                showToast(`O período pode ter no máximo ${MAX_DIAS_PERIODO} dias`, 'warning');
                 return;
             }
             loadRelatorio();
@@ -267,7 +334,7 @@
         // ── Collaborators ────────────────────────────────────────────────────────
         async function loadCollaborators() {
             try {
-                const data = await apiFetch(`/colaborador/?ativo=${ativoStatus}`);
+                const data = await apiFetch(`/relatorios/colaboradores?ativo=${ativoStatus}`);
                 renderSelectOptions(data);
             } catch (error) {
             }
@@ -289,12 +356,13 @@
         function handleStatusChange() {
             ativoStatus = document.getElementById('ativoCheckbox').checked;
             loadCollaborators();
+            if (selectedCollaboratorId === 'todos') loadRelatorio();
         }
 
         function handleSelectChange() {
             const value = colaboradorSelect.value;
             if (value === 'todos') { selectedCollaboratorId = 'todos'; loadRelatorio(); }
-            else if (value) { selectedCollaboratorId = parseInt(value); loadRelatorio(); }
+            else if (value) { selectedCollaboratorId = value; loadRelatorio(); }
             else {
                 selectedCollaboratorId = null;
                 resultsContainer.innerHTML = '<div class="empty-state">Selecione um colaborador</div>';
@@ -327,8 +395,8 @@
 
             try {
                 let url = selectedCollaboratorId === 'todos'
-                    ? `/relatorios/periodo?data_inicio=${dataInicio}&data_fim=${dataFim}`
-                    : `/relatorios/periodo/colaborador/${selectedCollaboratorId}?data_inicio=${dataInicio}&data_fim=${dataFim}`;
+                    ? `/relatorios/periodo?data_inicio=${dataInicio}&data_fim=${dataFim}&ativo=${ativoStatus}`
+                    : `/relatorios/periodo/colaborador/${encodeURIComponent(selectedCollaboratorId)}?data_inicio=${dataInicio}&data_fim=${dataFim}`;
 
                 const data = await apiFetch(url);
                 renderResults(data, dataInicio, dataFim);
@@ -352,8 +420,6 @@
                 downloadBtn.disabled = true;
                 return;
             }
-
-            downloadBtn.disabled = false;
 
             const table = document.createElement('table');
             table.className = 'records-table';
@@ -436,7 +502,7 @@
             const textCells = [
                 { text: record.colaborador?.nome || 'N/A', cls: 'col-text' },
                 { text: formatDate(record.data), cls: 'col-center' },
-                { text: record.dia_semana || '-', cls: 'col-center' },
+                { text: record.dia_semana || '-', cls: 'col-center col-text' },
             ];
             textCells.forEach(({ text, cls }) => {
                 const td = document.createElement('td');
@@ -445,8 +511,32 @@
                 tr.appendChild(td);
             });
 
+            // Só quem preencheu o dia pode alterá-lo, ou o master se esse usuário estiver inativo; a regra vale também no back.
+            const responsavel = record.responsavel;
+            const podeAlterar = ehAdmin && (!responsavel || responsavel.id === usuarioLogado.id
+                || (usuarioLogado.perfil === 'MASTER' && !responsavel.ativo));
+            const responsavelTitulo = responsavel
+                ? `Preenchido por ${responsavel.nome}${responsavel.ativo ? '' : ' (inativo)'}` : '';
+
             const tdStatus = document.createElement('td');
-            tdStatus.className = 'col-center';
+            tdStatus.className = 'col-center col-text';
+            tdStatus.title = responsavelTitulo;
+
+            const iconeAlterado = document.createElement('span');
+            iconeAlterado.className = 'alterado-icon';
+            iconeAlterado.textContent = '✎';
+            iconeAlterado.dataset.tooltip = 'Alterado';
+            // title vazio impede que o "Preenchido por" da célula apareça junto ao passar o mouse no ícone.
+            iconeAlterado.title = '';
+            iconeAlterado.setAttribute('aria-label', 'Alterado');
+            // visibility em vez de hidden: o espaço do ícone fica reservado e os selects alinhados entre as linhas.
+            const mostrarAlterado = () => { iconeAlterado.style.visibility = record.alterado ? 'visible' : 'hidden'; };
+            mostrarAlterado();
+
+            const salvar = async (status, observacao) => {
+                await salvarPonto(record, status, observacao);
+                mostrarAlterado();
+            };
             const selStatus = document.createElement('select');
 
             const updateStatusColor = (val) => {
@@ -456,6 +546,7 @@
             updateStatusColor(record.status || '');
 
             const currentStatus = record.status || '';
+            selStatus.disabled = !podeAlterar;
             STATUS_OPTIONS.forEach(({ value, label }) => {
                 const opt = document.createElement('option');
                 opt.value = value;
@@ -467,10 +558,11 @@
             selStatus.addEventListener('change', () => {
                 updateStatusColor(selStatus.value); // Atualiza a cor visualmente
                 const obsInput = tr.querySelector('.observacao-input');
-                salvarPonto(record.id, selStatus.value, obsInput ? obsInput.value : record.observacao);
+                salvar(selStatus.value, obsInput ? obsInput.value : record.observacao);
             });
 
             tdStatus.appendChild(selStatus);
+            tdStatus.appendChild(iconeAlterado);
             tr.appendChild(tdStatus);
 
             const horarCells = [
@@ -489,23 +581,26 @@
             });
 
             const tdObs = document.createElement('td');
+            tdObs.title = responsavelTitulo;
             const obsInput = document.createElement('input');
             obsInput.type = 'text';
             obsInput.className = 'observacao-input';
             obsInput.value = record.observacao || '';
             obsInput.placeholder = 'Observação...';
             obsInput.maxLength = 500;
+            obsInput.disabled = !podeAlterar;
+            if (!podeAlterar) obsInput.placeholder = '';
 
             let obsDebounce = null;
             obsInput.addEventListener('input', () => {
                 clearTimeout(obsDebounce);
                 obsDebounce = setTimeout(() => {
-                    salvarPonto(record.id, selStatus.value, obsInput.value);
+                    salvar(selStatus.value, obsInput.value);
                 }, 700);
             });
             obsInput.addEventListener('blur', () => {
                 clearTimeout(obsDebounce);
-                salvarPonto(record.id, selStatus.value, obsInput.value);
+                salvar(selStatus.value, obsInput.value);
             });
 
             tdObs.appendChild(obsInput);
@@ -515,14 +610,21 @@
         }
 
         // ── Save ─────────────────────────────────────────────────────────────────
-        async function salvarPonto(id, status, observacao) {
+        async function salvarPonto(record, status, observacao) {
+            const payload = { status: status || null, observacao: (observacao || '').trim() || null };
+
+            // O blur depois do debounce chamaria de novo com os mesmos valores.
+            if (payload.status === (record.status || null) && payload.observacao === (record.observacao || null)) return;
+
             try {
-                const payload = { status: status || null, observacao: observacao || null };
-                await apiFetch(`/ponto/${id}`, {
+                const ajuste = await apiFetch(`/relatorios/dia/${encodeURIComponent(record.colaborador.id)}/${record.data}`, {
                     method: 'PUT',
-                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload),
                 });
+                record.status = payload.status;
+                record.observacao = payload.observacao;
+                if (ajuste?.responsavel) record.responsavel = ajuste.responsavel;
+                record.alterado = Boolean(ajuste?.alterado);
                 showToast('Registro atualizado!', 'success');
             } catch (error) {
             }
@@ -539,10 +641,9 @@
             } catch { return dateString; }
         }
 
-        function formatTime(dateTimeString) {
-            try {
-                return new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(new Date(dateTimeString));
-            } catch { return dateTimeString; }
+        // A API já envia hh:mm:ss no fuso do config.toml; converter aqui usaria o fuso do navegador.
+        function formatTime(hora) {
+            return hora;
         }
 
         // ── Gerar Preenchimento ───────────────────────────────────────────────────
