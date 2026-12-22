@@ -114,6 +114,22 @@
             box-shadow: 0 12px 40px rgba(167, 139, 250, 0.2);
         }
 
+        .usuario-logado {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--muted);
+            font-size: 0.9rem;
+        }
+
+        .usuario-logado[hidden] {
+            display: none;
+        }
+
+        .usuario-logado .truncar {
+            max-width: 220px;
+        }
+
         .footer {
             text-align: center;
             color: var(--muted);
@@ -161,7 +177,11 @@
             <p class="subtitle">Selecione uma opção abaixo para continuar</p>
         </div>
 
-        <div style="position:absolute; right:20px; top:20px; display:flex; gap:8px;">
+        <div style="position:absolute; right:20px; top:20px; display:flex; gap:8px; align-items:center;">
+            <div id="usuarioLogado" class="usuario-logado" hidden>
+                <span id="usuarioLogadoNome" class="truncar"></span>
+                <span id="usuarioLogadoPerfil" class="tag active"></span>
+            </div>
             <button id="perfilBtn" class="btn-secondary">Perfil</button>
             <button id="logoutBtn" class="btn-secondary">Sair</button>
         </div>
@@ -323,9 +343,20 @@
         document.getElementById("perfilBtn").addEventListener("click", abrirPerfil);
         document.getElementById("perfilCancelar").addEventListener("click", () => perfilDialog.close());
         // Cards de admin (Colaboradores, Feriados, Usuários) não aparecem para o USER.
+        // Mostra quem está logado ao lado de Perfil e Sair.
+        function mostrarUsuarioLogado(usuario) {
+            if (!usuario) return;
+            const nome = document.getElementById("usuarioLogadoNome");
+            nome.textContent = usuario.nome;
+            nome.title = usuario.nome;
+            document.getElementById("usuarioLogadoPerfil").textContent = usuario.perfil;
+            document.getElementById("usuarioLogado").hidden = false;
+        }
+
         async function iniciar() {
             await checkAuth();
             const usuario = await getUsuarioLogado();
+            mostrarUsuarioLogado(usuario);
             if (!perfilIsAdmin(usuario)) {
                 document.querySelectorAll("[data-admin]").forEach(card => card.remove());
             }
