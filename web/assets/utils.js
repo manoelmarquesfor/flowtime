@@ -99,3 +99,25 @@ async function exigirAdmin() {
 
     return usuario;
 }
+
+// Mostra "usados/limite" abaixo de cada campo com maxlength, para o limite ficar visível.
+function adicionarContadores(raiz = document) {
+    raiz.querySelectorAll("input[maxlength], textarea[maxlength]").forEach(campo => {
+        if (campo.dataset.contador) return;
+        campo.dataset.contador = "1";
+
+        const contador = document.createElement("small");
+        contador.className = "contador";
+        campo.insertAdjacentElement("afterend", contador);
+
+        const atualizar = () => {
+            const usados = campo.value.length;
+            contador.textContent = `${usados}/${campo.maxLength}`;
+            contador.classList.toggle("no-limite", usados >= campo.maxLength);
+        };
+
+        campo.addEventListener("input", atualizar);
+        campo.form?.addEventListener("reset", () => setTimeout(atualizar));
+        atualizar();
+    });
+}

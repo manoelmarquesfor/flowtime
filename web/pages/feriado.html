@@ -40,7 +40,7 @@
                         </div>
                         <div class="field full">
                             <label>Descrição</label>
-                            <input name="descricao" type="text" required maxlength="120" placeholder="Ex: Natal" />
+                            <input name="descricao" type="text" required maxlength="50" placeholder="Ex: Natal" />
                         </div>
                     </div>
                     <button type="submit" class="btn-main" style="width: 100%">Salvar feriado</button>
@@ -132,6 +132,7 @@
         });
 
         document.getElementById("btn-buscar").addEventListener("click", buscarFeriados);
+        adicionarContadores(document.getElementById("form-cadastro"));
 
         exigirAdmin().then(usuario => { if (usuario) buscarFeriados(); });
     </script>
