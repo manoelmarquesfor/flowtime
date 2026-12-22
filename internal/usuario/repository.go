@@ -133,23 +133,55 @@ func (r *Repository) UsuarioCreate(ctx context.Context, user UsuarioCreateReposi
 	return nil
 }
 
-func (r *Repository) UsuarioUpdate(ctx context.Context, user UsuarioRepository) error {
+func (r *Repository) UsuarioSenhaByID(ctx context.Context, userID uuid.UUID) (string, error) {
+	var senha string
+
+	query := `SELECT password FROM usuario WHERE id = ?`
+
+	err := r.db.GetContext(ctx, &senha, query, userID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return senha, errs.NewNotFoundError("Usuário não encontrado")
+		}
+
+		return senha, errs.NewRepositoryError("Erro ao buscar senha do usuário: " + err.Error())
+	}
+
+	return senha, nil
+}
+
+// UsuarioPerfilUpdate altera nome e, se informada, a senha. Encerra a sessão do usuário.
+func (r *Repository) UsuarioPerfilUpdate(ctx context.Context, userID uuid.UUID, nome string, senha *string) error {
 	query := `
 		UPDATE usuario
 			SET nome = ?,
-				email = ?,
-			    perfil = ?,
-			    ativo = ?
+				password = COALESCE(?, password),
+				sessao_id = NULL
 		WHERE id = ?;`
 
-	result, err := r.db.ExecContext(ctx, query, user.Nome, user.Email, user.Perfil, user.Ativo, user.ID)
+	return r.execUpdate(ctx, "Erro ao atualizar perfil: ", query, nome, senha, userID)
+}
+
+// UsuarioSenhaUpdate redefine a senha e encerra a sessão do usuário.
+func (r *Repository) UsuarioSenhaUpdate(ctx context.Context, userID uuid.UUID, senha string) error {
+	query := `
+		UPDATE usuario
+			SET password = ?,
+				sessao_id = NULL
+		WHERE id = ?;`
+
+	return r.execUpdate(ctx, "Erro ao redefinir senha: ", query, senha, userID)
+}
+
+func (r *Repository) execUpdate(ctx context.Context, msgErro string, query string, args ...any) error {
+	result, err := r.db.ExecContext(ctx, query, args...)
 	if err != nil {
-		return errs.NewRepositoryError("Erro ao atualizar usuário: " + err.Error())
+		return errs.NewRepositoryError(msgErro + err.Error())
 	}
 
 	rowsAffected, err := result.RowsAffected()
 	if err != nil {
-		return errs.NewRepositoryError("Erro ao verificar atualização de usuário: " + err.Error())
+		return errs.NewRepositoryError(msgErro + err.Error())
 	}
 
 	if rowsAffected == 0 {
@@ -157,4 +189,15 @@ func (r *Repository) UsuarioUpdate(ctx context.Context, user UsuarioRepository) 
 	}
 
 	return nil
+}
+
+// UsuarioAlterarSituacao ativa ou inativa o usuário e encerra a sessão dele.
+func (r *Repository) UsuarioAlterarSituacao(ctx context.Context, userID uuid.UUID, ativo bool) error {
+	query := `
+		UPDATE usuario
+			SET ativo = ?,
+				sessao_id = NULL
+		WHERE id = ?;`
+
+	return r.execUpdate(ctx, "Erro ao alterar situação do usuário: ", query, ativo, userID)
 }

@@ -64,6 +64,16 @@ Para acompanhar logs:
 make deploy-logs
 ```
 
+### Primeiro acesso
+
+Na primeira execucao, o banco e criado com um usuario MASTER padrao:
+
+| E-mail | Senha |
+|---|---|
+| `admin@admin.com` | `ncy6rqy3APM@fxf4ryv` |
+
+> **Importante:** essa senha e publica. Logo apos subir o projeto, entre com esse usuario e troque a senha em **Perfil**, na tela inicial.
+
 ## Comandos uteis
 
 - `make help`: lista todos os comandos disponiveis

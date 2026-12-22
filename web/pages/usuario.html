@@ -92,10 +92,41 @@
         </div>
     </div>
 
+    <dialog id="senhaDialog" class="card dialog">
+        <h2>Redefinir senha</h2>
+        <p id="senhaUsuarioNome" class="dialog-texto"></p>
+        <form id="senhaForm">
+            <div class="form-grid" style="grid-template-columns: 1fr;">
+                <div class="field">
+                    <label for="senhaNova">Nova senha</label>
+                    <input id="senhaNova" name="novaSenha" type="password" required minlength="6"
+                        placeholder="Mínimo 6 caracteres" />
+                </div>
+                <div class="field">
+                    <label for="senhaConfirmar">Confirmar nova senha</label>
+                    <input id="senhaConfirmar" name="confirmar" type="password" required minlength="6" />
+                </div>
+            </div>
+
+            <p class="dialog-aviso">O usuário precisará fazer login novamente com a nova senha.</p>
+
+            <div class="dialog-acoes">
+                <button type="button" id="senhaCancelar" class="btn-secondary">Cancelar</button>
+                <button type="submit" class="btn-main">Redefinir</button>
+            </div>
+        </form>
+    </dialog>
+
     <script src="/assets/utils.js"></script>
     <script>
         const formCadastro = document.getElementById('form-cadastro');
         const tabelaContainer = document.getElementById('tabela-container');
+        const senhaDialog = document.getElementById('senhaDialog');
+        const senhaForm = document.getElementById('senhaForm');
+
+        let usuarioLogado = null;
+        let usuariosPorId = {};
+        let senhaUsuarioId = null;
 
         function getFiltroAtivo() {
             const sel = document.querySelector("input[name='filtro-ativo']:checked");
@@ -121,13 +152,19 @@
                     </thead>
                     <tbody>`;
 
+            usuariosPorId = {};
+
             usuarios.forEach(u => {
+                usuariosPorId[u.id] = u;
+
                 const statusClass = u.ativo ? 'active' : 'inactive';
                 const statusLabel = u.ativo ? 'Ativo' : 'Inativo';
                 const situacaoLabel = u.ativo ? 'Inativar' : 'Ativar';
                 const situacaoClass = u.ativo ? 'btn-danger' : 'btn-secondary';
 
-                const acoes = `
+                // O próprio usuário não se inativa nem se exclui; a senha dele muda pelo Perfil.
+                const acoes = ehUsuarioLogado(u) ? `<span style="color: var(--muted)">Você</span>`
+                    : !podeGerenciar(u) ? `<span style="color: var(--muted)">-</span>` : `
                     <button class="${situacaoClass}" style="padding: 6px 12px; font-size: 0.8rem"
                         onclick="alterarSituacao('${u.id}', '${u.nome}', ${u.ativo})">
                         ${situacaoLabel}
@@ -135,7 +172,11 @@
                     <button class="btn-danger" style="padding: 6px 12px; font-size: 0.8rem; margin-left: 6px;"
                         onclick="deletar('${u.id}', '${u.nome}')">
                         Excluir
-                    </button>`;
+                    </button>` + (podeRedefinirSenha(u) ? `
+                    <button class="btn-secondary" style="padding: 6px 12px; font-size: 0.8rem; margin-left: 6px;"
+                        onclick="abrirRedefinirSenha('${u.id}')">
+                        Senha
+                    </button>` : '');
 
                 html += `
                     <tr>
@@ -186,6 +227,58 @@
             } catch (e) { }
         }
 
+        // Só o MASTER redefine a senha de outros usuários. A própria senha é trocada pelo Perfil.
+        function ehUsuarioLogado(u) {
+            return usuarioLogado?.id === u.id;
+        }
+
+        // Mesmas regras do servidor: o MASTER não é inativado nem excluído,
+        // e só o MASTER gerencia ADMIN. O ADMIN gerencia apenas USER.
+        function podeGerenciar(u) {
+            if (ehUsuarioLogado(u) || u.perfil === 'MASTER') return false;
+            if (u.perfil === 'ADMIN') return usuarioLogado?.perfil === 'MASTER';
+            return true;
+        }
+
+        function podeRedefinirSenha(u) {
+            return usuarioLogado?.perfil === 'MASTER' && !ehUsuarioLogado(u);
+        }
+
+        function abrirRedefinirSenha(id) {
+            const u = usuariosPorId[id];
+            if (!u) return;
+            senhaUsuarioId = id;
+            senhaForm.reset();
+            document.getElementById('senhaUsuarioNome').textContent = `${u.nome} (${u.email})`;
+            senhaDialog.showModal();
+        }
+
+        senhaForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            if (senhaForm.novaSenha.value !== senhaForm.confirmar.value) {
+                showToast('A confirmação não confere com a nova senha', 'error');
+                return;
+            }
+
+            const btn = senhaForm.querySelector("button[type='submit']");
+            btn.disabled = true;
+
+            try {
+                const data = await apiFetch(`/usuario/${senhaUsuarioId}/senha`, {
+                    method: 'PUT',
+                    body: JSON.stringify({ nova_senha: senhaForm.novaSenha.value }),
+                });
+                senhaDialog.close();
+                showToast(data.detail, 'success');
+            } catch (e) {
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+        document.getElementById('senhaCancelar').addEventListener('click', () => senhaDialog.close());
+
         formCadastro.addEventListener('submit', async (e) => {
             e.preventDefault();
             const btn = formCadastro.querySelector("button[type='submit']");
@@ -218,7 +311,19 @@
             radio.addEventListener('change', buscarUsuarios);
         });
 
-        buscarUsuarios();
+        async function iniciar() {
+            try {
+                usuarioLogado = await apiFetch('/usuario/perfil');
+            } catch (e) { }
+
+            // Só o MASTER cria ADMIN.
+            if (usuarioLogado?.perfil !== 'MASTER') {
+                formCadastro.perfil.querySelector("option[value='ADMIN']")?.remove();
+            }
+            buscarUsuarios();
+        }
+
+        iniciar();
     </script>
 </body>
 </html>

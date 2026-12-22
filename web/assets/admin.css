@@ -145,3 +145,31 @@ tr:hover td {
     color: var(--danger);
     border: 1px solid rgba(234, 84, 85, .3);
 }
+/* Modal (dialog) */
+dialog.dialog {
+    width: calc(100% - 40px);
+    max-width: 420px;
+    color: var(--text);
+}
+
+dialog.dialog::backdrop {
+    background: rgba(0, 0, 0, .6);
+}
+
+.dialog-texto {
+    color: var(--muted);
+    margin: 0 0 16px 0;
+}
+
+.dialog-aviso {
+    color: var(--warning);
+    font-size: 0.85rem;
+    margin: 16px 0 0 0;
+}
+
+.dialog-acoes {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
+}

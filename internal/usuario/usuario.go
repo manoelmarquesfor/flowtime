@@ -43,3 +43,17 @@ type DeleteUsuarioResponse struct {
 	ID     string `json:"id"`
 	Detail string `json:"detail"`
 }
+
+type PerfilUpdate struct {
+	Nome       string `json:"nome"        validate:"required,min=1,max=100"`
+	SenhaAtual string `json:"senha_atual"`
+	NovaSenha  string `json:"nova_senha"  validate:"omitempty,min=6"`
+}
+
+type SenhaRedefinir struct {
+	NovaSenha string `json:"nova_senha" validate:"required,min=6"`
+}
+
+type DetailResponse struct {
+	Detail string `json:"detail"`
+}
