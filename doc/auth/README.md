@@ -21,7 +21,7 @@ Regras de login, sessão e logout do Flowtime.
 | `HttpOnly` | Sim. O JavaScript da página não consegue ler o cookie. |
 | `SameSite` | `Lax` |
 | `Path` | `/` |
-| Validade | `duracao_horas` da seção `[sessao]` do `config.toml` (padrão: 24 horas), conferida também no servidor |
+| Validade | `duracao_horas` da seção `[sessao]` do `config.toml` (padrão: 24 horas), conferida também no servidor. Veja [doc/config](../config/README.md). |
 
 - Toda rota protegida confere, nesta ordem:
   1. se o cookie existe e tem um ID de sessão válido;
@@ -31,18 +31,13 @@ Regras de login, sessão e logout do Flowtime.
 
   Se qualquer etapa falhar, a resposta é 401.
 - A validade é conferida no servidor porque o navegador só apaga o cookie vencido: uma cópia do cookie continuaria valendo sem essa checagem. Passada a validade, é preciso entrar de novo, mesmo com a tela aberta.
+- Nas telas, uma resposta 401 leva para a página de login.
 
-### Configuração
+### Duração da sessão
 
-```toml
-[sessao]
-duracao_horas=24
-```
-
-- Aceita de 1 a 720 horas (30 dias). Fora disso, o servidor não sobe e informa o erro.
+- Vem de `duracao_horas`, na seção `[sessao]` do `config.toml`: de 1 a 720 horas, padrão 24. Os detalhes do arquivo estão em [doc/config](../config/README.md).
 - O mesmo valor vale para o cookie e para a checagem no servidor.
 - Mudar o valor vale para as sessões já abertas: a conta usa o `dt_login` gravado e a duração atual.
-- Nas telas, uma resposta 401 leva para a página de login.
 
 A sessão também é encerrada quando o usuário altera o próprio perfil, quando tem a senha redefinida pelo MASTER, quando é inativado ou quando é excluído. Os detalhes estão em [doc/usuario](../usuario/README.md#sessão).
 

@@ -77,14 +77,7 @@ Na primeira execucao, o banco e criado com um usuario MASTER padrao:
 
 ### Configuracao
 
-O `config.toml` fica na raiz do projeto (e em `/app` no container):
-
-| Secao | Campo | O que faz |
-|---|---|---|
-| `[database]` | `name` | Nome do arquivo do banco, dentro de `data/` |
-| `[server]` | `port` | Porta HTTP |
-| `[server]` | `shutdown_timeout` | Segundos de espera para encerrar as conexoes ao desligar |
-| `[sessao]` | `duracao_horas` | Horas que o login vale, de 1 a 720 |
+As configuracoes ficam no `config.toml`, na raiz do projeto. Os campos, as regras e como alterar no container estao em [doc/config](doc/config/README.md).
 
 ### Backup do banco
 
