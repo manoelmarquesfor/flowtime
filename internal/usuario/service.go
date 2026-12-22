@@ -155,6 +155,15 @@ func (s *Service) delete(
 		return err
 	}
 
+	// A auditoria do relatório de ponto aponta para o usuário: excluí-lo apagaria quem fez cada ajuste.
+	temRegistro, err := s.repository.UsuarioTemRegistroPonto(ctx, userID)
+	if err != nil {
+		return err
+	}
+	if temRegistro {
+		return errs.NewEntidadeError("Usuário com registros no relatório de ponto não pode ser excluído, apenas inativado")
+	}
+
 	return s.repository.UsuarioDelete(ctx, userID)
 }
 
