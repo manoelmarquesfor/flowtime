@@ -4,7 +4,7 @@ Aplicacao simples e funcional de controle de ponto para registrar e acompanhar b
 
 Construida em Go, com API HTTP e interface web integradas, a solucao combina organizacao por dominio, autenticacao por sessao e regras de negocio objetivas para manter clareza tecnica sem perder foco no uso real.
 
-Como projeto de portfolio, evolui de forma incremental com proximos passos voltados a batida por matricula/tag e geracao de relatorios em Excel.
+Como projeto de portfolio, evolui de forma incremental com proximos passos voltados a batida por tag NFC e geracao de relatorios em Excel.
 
 ## O que o projeto ja faz
 
@@ -13,7 +13,7 @@ Como projeto de portfolio, evolui de forma incremental com proximos passos volta
 - Gestao de colaboradores
 - Cadastro e consulta de feriados
 - Interface web integrada ao backend
-- Estrutura pronta para fluxo de batida por matricula e tag
+- Tela de ponto por tag NFC, atualizada em tempo real por SSE
 
 ## Proximas evolucoes
 
@@ -40,17 +40,6 @@ Aplicacao disponivel em:
 - http://localhost:8000/: tela de ponto, com o botao **Entrar** para a administracao
 - http://localhost:8000/menu: menu da administracao (exige login)
 - http://localhost:8000/api/health
-
-### Configuracao
-
-O arquivo `config.toml` define o modo da tela de ponto aberta em `/`:
-
-```toml
-[ponto]
-registro_por_tag=true   # true: registro por tag NFC; false: registro por matricula
-```
-
-As duas telas continuam disponiveis em `/ponto-tag` e `/ponto-matricula`.
 
 ### Com container
 

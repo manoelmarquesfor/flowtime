@@ -63,10 +63,6 @@
                             <input id="nome" name="nome" required maxlength="255" placeholder="Ex: João da Silva" />
                         </div>
                         <div class="field">
-                            <label for="matricula">Matrícula</label>
-                            <input id="matricula" name="matricula" required maxlength="15" placeholder="Ex: 12345" />
-                        </div>
-                        <div class="field">
                             <label for="tag">Tag NFC</label>
                             <input id="tag" name="tag" required maxlength="15" placeholder="Aproxime a tag ou digite" />
                         </div>
@@ -118,7 +114,6 @@
                 <thead>
                     <tr>
                         <th>Nome</th>
-                        <th>Matrícula</th>
                         <th>Tag</th>
                         <th>Setor</th>
                         <th>Status</th>
@@ -134,7 +129,6 @@
                 html += `
                     <tr>
                         <td><strong class="truncar">${item.nome ?? "-"}</strong></td>
-                        <td>${item.matricula ?? "-"}</td>
                         <td>${item.tag ?? "-"}</td>
                         <td>${item.setor ?? "-"}</td>
                         <td><span class="tag ${statusClass}">${statusLabel}</span></td>
@@ -207,7 +201,6 @@
 
             const payload = {
                 nome: formCadastro.nome.value.trim(),
-                matricula: formCadastro.matricula.value.trim(),
                 tag: formCadastro.tag.value.trim(),
                 setor: formCadastro.setor.value.trim(),
             };

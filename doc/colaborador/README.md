@@ -2,7 +2,7 @@
 
 Regras de negócio dos colaboradores do Flowtime.
 
-Colaborador é a pessoa que bate o ponto, por matrícula ou por tag NFC. Ele não entra no sistema: quem entra é o [usuário](../usuario/README.md).
+Colaborador é a pessoa que bate o ponto, pela tag NFC. Ele não entra no sistema: quem entra é o [usuário](../usuario/README.md).
 
 ## Permissões
 
@@ -21,12 +21,11 @@ Colaboradores é uma área só de administração. O USER não vê o card no men
 | Campo | Regra |
 |---|---|
 | Nome | Obrigatório, até 255 caracteres |
-| Matrícula | Obrigatória, até 15 caracteres, **única** |
 | Tag | Obrigatória, até 15 caracteres, **única**. É o código da tag NFC: aproxime a tag do leitor ou digite. |
 | Setor | Obrigatório, até 30 caracteres |
 
 - Os espaços no início e no fim de cada campo são removidos antes da validação. Um campo só com espaços é recusado como vazio.
-- A matrícula e a tag não podem repetir as de nenhum outro colaborador, ativo ou inativo.
+- A tag não pode repetir a de nenhum outro colaborador, ativo ou inativo.
 - O colaborador é criado ativo.
 
 ### Situação: ativar e inativar
@@ -47,7 +46,7 @@ Todas exigem sessão válida e perfil `MASTER` ou `ADMIN`. Um USER recebe 403.
 |---|---|---|
 | `GET` | `/api/colaborador?ativo=true\|false` | Lista os colaboradores |
 | `GET` | `/api/colaborador/{id}` | Consulta um colaborador |
-| `POST` | `/api/colaborador` | Cadastra: `{"nome": "...", "matricula": "...", "tag": "...", "setor": "..."}` |
+| `POST` | `/api/colaborador` | Cadastra: `{"nome": "...", "tag": "...", "setor": "..."}` |
 | `PUT` | `/api/colaborador/alterar-situacao/{id}` | Ativa ou inativa |
 
 Há exemplos de requisição na coleção do Bruno, em [`doc/http/colaborador`](../http/colaborador).

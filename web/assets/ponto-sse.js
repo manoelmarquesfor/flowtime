@@ -21,9 +21,8 @@ function normalizeImageUrl(rawImage) {
 }
 
 class PontoEventos {
-    constructor(callbacks, options = {}) {
+    constructor(callbacks) {
         this.callbacks = callbacks; // { onStatus, onEntidade, onClear }
-        this.silent = options.silent || false; // silencia os avisos quando a tela já recebe o retorno pela API (ponto por matrícula)
         this.conectado = false;
         this.connect();
     }
@@ -49,7 +48,7 @@ class PontoEventos {
 
         this.source.addEventListener("detail", (event) => {
             const msg = this.ler(event);
-            if (msg && !this.silent) {
+            if (msg) {
                 showToast(msg.detail || "Erro desconhecido informado pelo servidor.", "error");
             }
         });

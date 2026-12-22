@@ -81,7 +81,7 @@ func setupServer(config *config.Config) *http.Server {
 
 	router := chi.NewRouter()
 	middleware.Setup(router)
-	web.Setup(router, config.Ponto.RegistroPorTag)
+	web.Setup(router)
 
 	router.Route("/api", func(api chi.Router) {
 		setupHealthCheckRouter(api)

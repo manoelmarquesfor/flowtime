@@ -4,7 +4,3 @@ name="flowtime.db"
 [server]
 port=8000
 shutdown_timeout=2
-
-[ponto]
-# Tela aberta em "/": true para registro por tag NFC, false para registro por matrícula.
-registro_por_tag=true

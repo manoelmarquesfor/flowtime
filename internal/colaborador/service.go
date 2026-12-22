@@ -106,27 +106,10 @@ func (s *Service) create(
 
 	colaboradorCreate := colaborador.toRepositoryCreate()
 
-	existTagCadastrada := false
-	existMatriculaCadastrada := false
-
 	for _, colab := range colaboradoresRepository {
 		if colab.Tag == colaboradorCreate.Tag {
-			existTagCadastrada = true
-			break
+			return result, errs.NewValidationError("Tag ja cadastrada")
 		}
-
-		if colab.Matricula == colaboradorCreate.Matricula {
-			existMatriculaCadastrada = true
-			break
-		}
-	}
-
-	if existMatriculaCadastrada {
-		return result, errs.NewValidationError("Matricula ja cadastrada.")
-	}
-
-	if existTagCadastrada {
-		return result, errs.NewValidationError("Tag ja cadastrada")
 	}
 
 	err = s.repository.Create(ctx, colaboradorCreate)

@@ -341,7 +341,6 @@
 
             const COLUMNS = [
                 { label: 'Colaborador', key: 'colaborador.nome', cls: '' },
-                { label: 'Matrícula', key: 'colaborador.matricula', cls: 'col-center' },
                 { label: 'Data', key: 'data', cls: 'col-center' },
                 { label: 'Dia', key: 'dia_semana', cls: 'col-center' },
                 { label: 'Status', key: 'status', cls: 'col-center' },
@@ -417,7 +416,6 @@
 
             const textCells = [
                 { text: record.colaborador?.nome || 'N/A', cls: 'col-text' },
-                { text: record.colaborador?.matricula || 'N/A', cls: 'col-text col-center' },
                 { text: formatDate(record.data), cls: 'col-center' },
                 { text: record.dia_semana || '-', cls: 'col-center' },
             ];

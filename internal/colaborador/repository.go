@@ -26,7 +26,6 @@ func (r *Repository) ByID(ctx context.Context, colaboradorID uuid.UUID) (Colabor
 	query := `
 		SELECT
 			id, 
-			matricula, 
 			tag_id, 
 			nome, 
 			setor, 
@@ -58,7 +57,6 @@ func (r *Repository) All(ctx context.Context, ativo *bool) ([]ColaboradorReposit
 	query := `
 		SELECT
 			id, 
-			matricula, 
 			tag_id, 
 			nome, 
 			setor, 
@@ -77,11 +75,11 @@ func (r *Repository) All(ctx context.Context, ativo *bool) ([]ColaboradorReposit
 func (r *Repository) Create(ctx context.Context, colaborador ColaboradorRepository) error {
 	query := `
 		INSERT INTO colaboradores 
-		(id, matricula, tag_id, nome, setor, ativo,dt_criacao)
-		VALUES (?, ?, ?, ?, ?, ?, ?);`
+		(id, tag_id, nome, setor, ativo, dt_criacao)
+		VALUES (?, ?, ?, ?, ?, ?);`
 
 	_, err := r.db.ExecContext(ctx, query,
-		colaborador.ID, colaborador.Matricula,
+		colaborador.ID,
 		colaborador.Tag, colaborador.Nome,
 		colaborador.Setor, colaborador.Ativo, time.Now())
 	if err != nil {
@@ -96,13 +94,12 @@ func (r *Repository) Update(ctx context.Context, colaborador ColaboradorReposito
 		UPDATE colaboradores
 			SET nome = ?,
 				tag_id = ?,
-			    matricula = ?,
 				setor = ?,
 			    ativo = ?
 		WHERE id = ?;`
 
 	result, err := r.db.ExecContext(ctx, query,
-		colaborador.Nome, colaborador.Tag, colaborador.Matricula,
+		colaborador.Nome, colaborador.Tag,
 		colaborador.Setor, colaborador.Ativo, colaborador.ID)
 	if err != nil {
 		return errs.NewRepositoryError("Erro ao atualizar colaborador: " + err.Error())
