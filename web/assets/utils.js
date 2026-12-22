@@ -5,10 +5,17 @@ document.body.appendChild(toastContainer);
 function showToast(message, type = 'info') {
     const toast = document.createElement('div');
     toast.className = `toast ${type}`;
-    toast.innerHTML = `
-        <span>${message}</span>
-        <span style="cursor:pointer; margin-left:15px; opacity:0.7" onclick="this.parentElement.remove()">✕</span>
-    `;
+
+    // textContent: a mensagem pode trazer texto do servidor e nunca deve virar HTML.
+    const texto = document.createElement('span');
+    texto.textContent = message;
+
+    const fechar = document.createElement('span');
+    fechar.textContent = '✕';
+    fechar.style.cssText = 'cursor:pointer; margin-left:15px; opacity:0.7';
+    fechar.addEventListener('click', () => toast.remove());
+
+    toast.append(texto, fechar);
     toastContainer.appendChild(toast);
     setTimeout(() => {
         toast.style.animation = 'fadeOutToast 0.3s ease forwards';
@@ -156,6 +163,13 @@ function marcarEnviando(form, enviando) {
         delete form.dataset.enviando;
     }
     form.atualizarEnvio?.();
+}
+
+// Use em todo dado vindo da API que entra em HTML montado como texto (innerHTML),
+// para que um nome como "<img onerror=...>" apareça como texto em vez de executar.
+function escaparHtml(valor) {
+    const entidades = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
+    return String(valor ?? "").replace(/[&<>"']/g, c => entidades[c]);
 }
 
 function aplicarTooltips(raiz = document) {

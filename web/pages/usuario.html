@@ -163,23 +163,23 @@
                 const acoes = ehUsuarioLogado(u) ? `<span style="color: var(--muted)">Você</span>`
                     : !podeGerenciar(u) ? `<span style="color: var(--muted)">-</span>` : `
                     <button class="${situacaoClass}" style="padding: 6px 12px; font-size: 0.8rem"
-                        onclick="alterarSituacao('${u.id}', '${u.nome}', ${u.ativo})">
+                        data-acao="situacao" data-id="${escaparHtml(u.id)}">
                         ${situacaoLabel}
                     </button>
                     <button class="btn-danger" style="padding: 6px 12px; font-size: 0.8rem; margin-left: 6px;"
-                        onclick="deletar('${u.id}', '${u.nome}')">
+                        data-acao="excluir" data-id="${escaparHtml(u.id)}">
                         Excluir
                     </button>` + (podeRedefinirSenha(u) ? `
                     <button class="btn-secondary" style="padding: 6px 12px; font-size: 0.8rem; margin-left: 6px;"
-                        onclick="abrirRedefinirSenha('${u.id}')">
+                        data-acao="senha" data-id="${escaparHtml(u.id)}">
                         Senha
                     </button>` : '');
 
                 html += `
                     <tr>
-                        <td><strong class="truncar">${u.nome ?? '-'}</strong></td>
-                        <td>${u.email ?? '-'}</td>
-                        <td>${u.perfil ?? '-'}</td>
+                        <td><strong class="truncar">${escaparHtml(u.nome ?? '-')}</strong></td>
+                        <td>${escaparHtml(u.email ?? '-')}</td>
+                        <td>${escaparHtml(u.perfil ?? '-')}</td>
                         <td><span class="tag ${statusClass}">${statusLabel}</span></td>
                         <td style="white-space: nowrap">${acoes}</td>
                     </tr>`;
@@ -188,6 +188,17 @@
             html += `</tbody></table>`;
             tabelaContainer.innerHTML = html;
             aplicarTooltips(tabelaContainer);
+
+            // Os dados vêm de usuariosPorId, não do HTML: um nome com aspas não quebra o botão.
+            tabelaContainer.querySelectorAll("button[data-acao]").forEach(botao => {
+                const u = usuariosPorId[botao.dataset.id];
+                const acoes = {
+                    situacao: () => alterarSituacao(u.id, u.nome, u.ativo),
+                    excluir: () => deletar(u.id, u.nome),
+                    senha: () => abrirRedefinirSenha(u.id),
+                };
+                botao.addEventListener("click", acoes[botao.dataset.acao]);
+            });
         }
 
         async function buscarUsuarios() {

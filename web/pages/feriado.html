@@ -81,14 +81,17 @@
                 const dataBr = f.data.split('-').reverse().join('/');
                 html += `
                     <tr>
-                        <td><strong>${dataBr}</strong></td>
-                        <td>${f.descricao || '-'}</td>
-                        <td><button class="btn-danger" style="padding: 6px 12px; font-size: 0.8rem" onclick="remover('${f.data}')">Excluir</button></td>
+                        <td><strong>${escaparHtml(dataBr)}</strong></td>
+                        <td>${escaparHtml(f.descricao || '-')}</td>
+                        <td><button class="btn-danger" style="padding: 6px 12px; font-size: 0.8rem" data-data="${escaparHtml(f.data)}">Excluir</button></td>
                     </tr>
                 `;
             });
             html += `</tbody></table>`;
             container.innerHTML = html;
+            container.querySelectorAll("button[data-data]").forEach(botao => {
+                botao.addEventListener("click", () => remover(botao.dataset.data));
+            });
         }
 
         async function buscarFeriados() {
