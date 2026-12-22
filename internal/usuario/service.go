@@ -93,6 +93,10 @@ func (s *Service) create(
 		return result, errs.NewForbiddenError()
 	}
 
+	// Remove os espaços das pontas antes de validar: um nome só com espaços é recusado.
+	usuario.Nome = strings.TrimSpace(usuario.Nome)
+	usuario.Email = strings.TrimSpace(usuario.Email)
+
 	err := webutil.ValidateStruct(usuario)
 	if err != nil {
 		return result, errs.NewValidationError(err.Error())

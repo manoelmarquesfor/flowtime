@@ -3,6 +3,7 @@ package feriado
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"github/manoelmarquesfor/flowtime/internal/errs"
@@ -28,6 +29,9 @@ func (s *Service) CreateFeriado(
 	if !helpauth.PerfilIsAdmin(usuarioAutenticado) {
 		return errs.NewForbiddenError()
 	}
+
+	// Remove os espaços das pontas antes de validar: uma descrição só com espaços é recusada.
+	create.Descricao = strings.TrimSpace(create.Descricao)
 
 	err := webutil.ValidateStruct(create)
 	if err != nil {
