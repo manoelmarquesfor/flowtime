@@ -10,7 +10,7 @@ Regras de negócio dos feriados do Flowtime: as datas que a empresa não trabalh
 | Cadastrar feriado | ✅ | ✅ | ❌ |
 | Excluir feriado | ✅ | ✅ | ❌ |
 
-Feriados é uma área só de administração. O USER não vê o card na tela inicial, e se abrir `/feriado` direto volta para a tela inicial.
+Feriados é uma área só de administração. O USER não vê o card no menu, e se abrir `/feriado` direto volta para o menu.
 
 ## Regras
 

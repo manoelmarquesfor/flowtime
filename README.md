@@ -37,8 +37,20 @@ make app
 ```
 
 Aplicacao disponivel em:
-- http://localhost:8000/
+- http://localhost:8000/: tela de ponto, com o botao **Entrar** para a administracao
+- http://localhost:8000/menu: menu da administracao (exige login)
 - http://localhost:8000/api/health
+
+### Configuracao
+
+O arquivo `config.toml` define o modo da tela de ponto aberta em `/`:
+
+```toml
+[ponto]
+registro_por_tag=true   # true: registro por tag NFC; false: registro por matricula
+```
+
+As duas telas continuam disponiveis em `/ponto-tag` e `/ponto-matricula`.
 
 ### Com container
 
@@ -72,7 +84,7 @@ Na primeira execucao, o banco e criado com um usuario MASTER padrao:
 |---|---|
 | `admin@admin.com` | `ncy6rqy3APM@fxf4ryv` |
 
-> **Importante:** essa senha e publica. Logo apos subir o projeto, entre com esse usuario e troque a senha em **Perfil**, na tela inicial.
+> **Importante:** essa senha e publica. Logo apos subir o projeto, entre com esse usuario e troque a senha em **Perfil**, no menu.
 
 ## Comandos uteis
 

@@ -83,7 +83,7 @@ function perfilIsAdmin(usuario) {
     return usuario?.perfil === "ADMIN" || usuario?.perfil === "MASTER";
 }
 
-// Telas só de ADMIN e MASTER: sem sessão vai para o login; USER volta para a tela inicial.
+// Telas só de ADMIN e MASTER: sem sessão vai para o login; USER volta para o menu.
 async function exigirAdmin() {
     const usuario = await getUsuarioLogado();
 
@@ -93,7 +93,7 @@ async function exigirAdmin() {
     }
 
     if (!perfilIsAdmin(usuario)) {
-        window.location.href = "/";
+        window.location.href = "/menu";
         return null;
     }
 

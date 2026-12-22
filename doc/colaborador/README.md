@@ -12,7 +12,7 @@ Colaborador é a pessoa que bate o ponto, por matrícula ou por tag NFC. Ele nã
 | Cadastrar colaborador | ✅ | ✅ | ❌ |
 | Ativar ou inativar colaborador | ✅ | ✅ | ❌ |
 
-Colaboradores é uma área só de administração. O USER não vê o card na tela inicial, e se abrir `/colaboradores` direto volta para a tela inicial.
+Colaboradores é uma área só de administração. O USER não vê o card no menu, e se abrir `/colaboradores` direto volta para o menu.
 
 ## Regras
 

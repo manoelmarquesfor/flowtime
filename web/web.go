@@ -16,8 +16,16 @@ var (
 	assetsFS, _ = fs.Sub(embeddedFiles, "assets")
 )
 
-func Setup(router *chi.Mux) {
-	router.Get("/", servePage("index.html"))
+// Setup registra as páginas. Em "/" fica a tela de ponto, no modo definido em
+// [ponto] registro_por_tag do config.toml; o menu da administração fica em "/menu".
+func Setup(router *chi.Mux, registroPorTag bool) {
+	telaPonto := "ponto-matricula.html"
+	if registroPorTag {
+		telaPonto = "ponto-tag.html"
+	}
+
+	router.Get("/", servePage(telaPonto))
+	router.Get("/menu", servePage("menu.html"))
 	router.Get("/login", servePage("login.html"))
 	router.Get("/colaboradores", servePage("colaboradores.html"))
 	router.Get("/feriado", servePage("feriado.html"))

@@ -115,4 +115,4 @@ Há exemplos de requisição na coleção do Bruno, em [`doc/http/usuario`](../h
 | [`internal/usuario/repository.go`](../../internal/usuario/repository.go) | Acesso ao banco |
 | [`internal/middleware/validate_sessao.go`](../../internal/middleware/validate_sessao.go) | Validação da sessão e do usuário ativo |
 | [`web/pages/usuario.html`](../../web/pages/usuario.html) | Tela de gestão de usuários |
-| [`web/pages/index.html`](../../web/pages/index.html) | Botão e modal do Perfil |
+| [`web/pages/menu.html`](../../web/pages/menu.html) | Menu, com o botão e o modal do Perfil |
