@@ -9,10 +9,20 @@ import (
 )
 
 func ResponseError(writer http.ResponseWriter, erro error) {
-	var statusCode int
+	statusCode, msg := StatusEMensagem(erro)
 
-	msg := "Erro interno do servidor"
+	detailResponse := struct {
+		Detail string `json:"detail"`
+	}{
+		Detail: msg,
+	}
 
+	Response(writer, statusCode, detailResponse)
+}
+
+// StatusEMensagem traduz o erro no status HTTP e na mensagem mostrada ao usuário.
+// Erros internos viram uma mensagem genérica, e o detalhe vai só para o log.
+func StatusEMensagem(erro error) (int, string) {
 	var errValidation *errs.ValidationError
 
 	var errUnauthorized *errs.UnauthorizedError
@@ -29,40 +39,26 @@ func ResponseError(writer http.ResponseWriter, erro error) {
 
 	switch {
 	case errors.As(erro, &errValidation):
-		statusCode = http.StatusBadRequest
-		msg = erro.Error()
+		return http.StatusBadRequest, erro.Error()
 
 	case errors.As(erro, &errUnauthorized):
-		statusCode = http.StatusUnauthorized
-		msg = erro.Error()
+		return http.StatusUnauthorized, erro.Error()
 
 	case errors.As(erro, &errForbidden):
-		statusCode = http.StatusForbidden
-		msg = erro.Error()
+		return http.StatusForbidden, erro.Error()
 
 	case errors.As(erro, &errNotFound):
-		statusCode = http.StatusNotFound
-		msg = erro.Error()
+		return http.StatusNotFound, erro.Error()
 
 	case errors.As(erro, &errEntidade):
-		statusCode = http.StatusUnprocessableEntity
-		msg = erro.Error()
+		return http.StatusUnprocessableEntity, erro.Error()
 
 	case errors.As(erro, &errInternal) || errors.As(erro, &errRepository):
-		statusCode = http.StatusInternalServerError
-
 		log.Println(erro)
 
 	default:
 		log.Println("Erro nao identificado: " + erro.Error())
-		statusCode = http.StatusInternalServerError
 	}
 
-	detailResponse := struct {
-		Detail string `json:"detail"`
-	}{
-		Detail: msg,
-	}
-
-	Response(writer, statusCode, detailResponse)
+	return http.StatusInternalServerError, "Erro interno do servidor"
 }

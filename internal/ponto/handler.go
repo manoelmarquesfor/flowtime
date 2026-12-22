@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"time"
 
+	"github/manoelmarquesfor/flowtime/internal/config"
 	"github/manoelmarquesfor/flowtime/internal/errs"
 	"github/manoelmarquesfor/flowtime/internal/webutil"
 
@@ -20,19 +21,42 @@ const (
 )
 
 type Handler struct {
-	broker *Broker
+	service *Service
+	broker  *Broker
 }
 
-func NewHandler(broker *Broker) *Handler {
+func NewHandler(service *Service, broker *Broker) *Handler {
 	return &Handler{
-		broker: broker,
+		service: service,
+		broker:  broker,
 	}
 }
 
-func (h *Handler) RegisterRoutes(router chi.Router) {
+func (h *Handler) RegisterRoutes(router chi.Router, aparelhos []config.Aparelho) {
 	router.Route("/ponto", func(r chi.Router) {
 		r.Get("/eventos", h.eventos)
+		r.With(autenticarAparelho(aparelhos)).Post("/registrar/tag/{tag}", h.registrarPorTag)
 	})
+}
+
+// registrarPorTag responde ao aparelho e avisa as telas com os mesmos dados: o aparelho que lê a tag
+// nem sempre é o que mostra a tela.
+func (h *Handler) registrarPorTag(w http.ResponseWriter, r *http.Request) {
+	batida, err := h.service.RegistrarPorTag(r.Context(), chi.URLParam(r, "tag"), aparelhoDaRequisicao(r))
+	if err != nil {
+		status, mensagem := webutil.StatusEMensagem(err)
+		recusada := BatidaRecusada{Detail: mensagem}
+
+		h.broker.Publicar(Evento{Tipo: EventoDetail, Dados: recusada})
+		webutil.Response(w, status, recusada)
+
+		return
+	}
+
+	registrada := batida.toRegistrada()
+
+	h.broker.Publicar(Evento{Tipo: EventoEntidade, Dados: registrada})
+	webutil.Response(w, http.StatusCreated, registrada)
 }
 
 func (h *Handler) eventos(w http.ResponseWriter, r *http.Request) {

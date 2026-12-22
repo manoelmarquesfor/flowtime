@@ -96,7 +96,7 @@ func setupServer(config *config.Config) *http.Server {
 		setupRouterUsuario(api, database, validateSessaoMiddleware)
 		setupRouterFeriado(api, database, validateSessaoMiddleware)
 		setupRouterColaborador(api, database, validateSessaoMiddleware)
-		setupRouterPonto(api, pontoBroker)
+		setupRouterPonto(api, database, pontoBroker, config.Ponto)
 	})
 	srv := &http.Server{
 		Addr:              fmt.Sprintf(":%d", config.Server.Port),
@@ -157,10 +157,12 @@ func setupRouterColaborador(
 	colaboradorHandler.RegisterRoutes(router, validateSessaoMiddleware)
 }
 
-func setupRouterPonto(router chi.Router, broker *ponto.Broker) {
-	pontoHandler := ponto.NewHandler(broker)
+func setupRouterPonto(router chi.Router, database *sqlx.DB, broker *ponto.Broker, configPonto config.Ponto) {
+	pontoRepository := ponto.NewRepository(database)
+	pontoService := ponto.NewService(pontoRepository, configPonto)
+	pontoHandler := ponto.NewHandler(pontoService, broker)
 
-	pontoHandler.RegisterRoutes(router)
+	pontoHandler.RegisterRoutes(router, configPonto.Aparelhos)
 }
 
 func setupHealthCheckRouter(router chi.Router, database *sqlx.DB) {

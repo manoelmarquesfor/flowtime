@@ -3,8 +3,8 @@ package ponto
 import "sync"
 
 const (
-	EventoEntidade = "entidade" // batida registrada: {"nome", "imagem", "data_hora"}
-	EventoDetail   = "detail"   // aviso ou erro: {"detail"}
+	EventoEntidade = "entidade" // batida registrada: BatidaRegistrada
+	EventoDetail   = "detail"   // batida recusada ou erro: BatidaRecusada
 	EventoClear    = "clear"    // limpa a tela: {}
 )
 
