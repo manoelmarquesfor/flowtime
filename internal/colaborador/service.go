@@ -90,6 +90,8 @@ func (s *Service) create(
 		return result, errs.NewForbiddenError()
 	}
 
+	colaborador = colaborador.normalizar()
+
 	err := webutil.ValidateStruct(colaborador)
 	if err != nil {
 		return result, errs.NewValidationError(err.Error())

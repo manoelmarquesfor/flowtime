@@ -25,7 +25,7 @@ Colaboradores é uma área só de administração. O USER não vê o card na tel
 | Tag | Obrigatória, até 15 caracteres, **única**. É o código da tag NFC: aproxime a tag do leitor ou digite. |
 | Setor | Obrigatório, até 30 caracteres |
 
-- Os espaços no início e no fim de cada campo são removidos.
+- Os espaços no início e no fim de cada campo são removidos antes da validação. Um campo só com espaços é recusado como vazio.
 - A matrícula e a tag não podem repetir as de nenhum outro colaborador, ativo ou inativo.
 - O colaborador é criado ativo.
 
