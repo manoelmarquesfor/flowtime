@@ -82,7 +82,7 @@ func setupServer(config *config.Config) *http.Server {
 
 	router.Route("/api", func(api chi.Router) {
 		setupHealthCheckRouter(api)
-		setupRouterAuth(api, database)
+		setupRouterAuth(api, database, validateSessaoMiddleware)
 		setupRouterUsuario(api, database, validateSessaoMiddleware)
 		setupRouterFeriado(api, database, validateSessaoMiddleware)
 		setupRouterColaborador(api, database, validateSessaoMiddleware)
@@ -97,12 +97,16 @@ func setupServer(config *config.Config) *http.Server {
 	return srv
 }
 
-func setupRouterAuth(router chi.Router, database *sqlx.DB) {
+func setupRouterAuth(
+	router chi.Router,
+	database *sqlx.DB,
+	validateSessaoMiddleware *middleware.ValidateSessaoMiddleware,
+) {
 	authRepository := auth.NewRepository(database)
 	authService := auth.NewService(authRepository)
 	authHandler := auth.NewHandler(authService)
 
-	authHandler.RegisterRoutes(router)
+	authHandler.RegisterRoutes(router, validateSessaoMiddleware)
 }
 
 func setupRouterUsuario(
