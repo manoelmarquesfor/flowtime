@@ -1,0 +1,20 @@
+meta {
+  name: Criar
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{url}}/api/usuario
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "nome": "Admin",
+    "email": "admin1@admin.com",
+    "password": "{{process.env.NEW_USER_PASSWORD}}",
+    "perfil": "ADMIN"
+  }
+}

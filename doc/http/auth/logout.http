@@ -1,4 +1,0 @@
-
-
-DELETE {{url}}/api/auth/logout
-Content-Type: application/json

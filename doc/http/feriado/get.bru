@@ -1,0 +1,19 @@
+meta {
+  name: Listar por ano
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{url}}/api/feriado?ano={{ano}}
+  body: none
+  auth: none
+}
+
+params:query {
+  ano: {{ano}}
+}
+
+vars:pre-request {
+  ano: 2026
+}

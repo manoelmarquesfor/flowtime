@@ -1,0 +1,20 @@
+meta {
+  name: Criar
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{url}}/api/colaborador
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "nome": "Admin",
+    "matricula": "1",
+    "tag": "1",
+    "setor": "TI"
+  }
+}

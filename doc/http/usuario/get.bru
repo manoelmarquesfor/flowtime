@@ -1,0 +1,15 @@
+meta {
+  name: Buscar por ID
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{url}}/api/usuario/{{userId}}
+  body: none
+  auth: none
+}
+
+vars:pre-request {
+  userId: 439b7929-1906-44bb-b8af-158a7dd5d6de
+}
