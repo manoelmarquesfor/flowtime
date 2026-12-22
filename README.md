@@ -10,7 +10,7 @@ Como projeto de portfolio, evolui de forma incremental com proximos passos volta
 
 - Login e logout com sessao por cookie
 - Gestao de usuarios com perfil de acesso
-- Gestao de colaboradores
+- Gestao de colaboradores, com foto
 - Cadastro e consulta de feriados
 - Interface web integrada ao backend
 - Tela de ponto por tag NFC, atualizada em tempo real por SSE

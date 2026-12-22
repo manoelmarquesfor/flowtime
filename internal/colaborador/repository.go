@@ -29,7 +29,8 @@ func (r *Repository) ByID(ctx context.Context, colaboradorID uuid.UUID) (Colabor
 			tag_id, 
 			nome, 
 			setor, 
-			ativo					
+			ativo,
+			foto IS NOT NULL AS tem_foto
 		FROM colaboradores WHERE id = ?`
 
 	err := r.db.GetContext(ctx, &colaborador, query, colaboradorID)
@@ -60,7 +61,8 @@ func (r *Repository) All(ctx context.Context, ativo *bool) ([]ColaboradorReposit
 			tag_id, 
 			nome, 
 			setor, 
-			ativo					
+			ativo,
+			foto IS NOT NULL AS tem_foto
 		FROM colaboradores
 		` + where + `order by nome;`
 
@@ -72,16 +74,16 @@ func (r *Repository) All(ctx context.Context, ativo *bool) ([]ColaboradorReposit
 	return colaboradores, nil
 }
 
-func (r *Repository) Create(ctx context.Context, colaborador ColaboradorRepository) error {
+func (r *Repository) Create(ctx context.Context, colaborador ColaboradorRepository, foto []byte) error {
 	query := `
 		INSERT INTO colaboradores 
-		(id, tag_id, nome, setor, ativo, dt_criacao)
-		VALUES (?, ?, ?, ?, ?, ?);`
+		(id, tag_id, nome, setor, ativo, foto, dt_criacao)
+		VALUES (?, ?, ?, ?, ?, ?, ?);`
 
 	_, err := r.db.ExecContext(ctx, query,
 		colaborador.ID,
 		colaborador.Tag, colaborador.Nome,
-		colaborador.Setor, colaborador.Ativo, time.Now())
+		colaborador.Setor, colaborador.Ativo, foto, time.Now())
 	if err != nil {
 		return errs.NewRepositoryError("Erro ao criar colaborador: " + err.Error())
 	}
@@ -108,6 +110,43 @@ func (r *Repository) Update(ctx context.Context, colaborador ColaboradorReposito
 	rowsAffected, err := result.RowsAffected()
 	if err != nil {
 		return errs.NewRepositoryError("Erro ao verificar atualização do colaborador: " + err.Error())
+	}
+
+	if rowsAffected == 0 {
+		return errs.NewNotFoundError("Colaborador não encontrado")
+	}
+
+	return nil
+}
+
+func (r *Repository) Foto(ctx context.Context, colaboradorID uuid.UUID) ([]byte, error) {
+	var foto []byte
+
+	err := r.db.GetContext(ctx, &foto, `SELECT foto FROM colaboradores WHERE id = ?`, colaboradorID)
+	if err != nil {
+		if errors.Is(err, sql.ErrNoRows) {
+			return nil, errs.NewNotFoundError("Colaborador não encontrado")
+		}
+
+		return nil, errs.NewRepositoryError("Erro ao buscar a foto do colaborador: " + err.Error())
+	}
+
+	if len(foto) == 0 {
+		return nil, errs.NewNotFoundError("Colaborador sem foto")
+	}
+
+	return foto, nil
+}
+
+func (r *Repository) AtualizarFoto(ctx context.Context, colaboradorID uuid.UUID, foto []byte) error {
+	result, err := r.db.ExecContext(ctx, `UPDATE colaboradores SET foto = ? WHERE id = ?`, foto, colaboradorID)
+	if err != nil {
+		return errs.NewRepositoryError("Erro ao atualizar a foto do colaborador: " + err.Error())
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return errs.NewRepositoryError("Erro ao verificar atualização da foto: " + err.Error())
 	}
 
 	if rowsAffected == 0 {

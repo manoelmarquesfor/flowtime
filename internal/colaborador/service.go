@@ -112,11 +112,68 @@ func (s *Service) create(
 		}
 	}
 
-	err = s.repository.Create(ctx, colaboradorCreate)
+	foto, err := processarFoto(colaborador.Foto)
+	if err != nil {
+		return result, err
+	}
+	colaboradorCreate.TemFoto = true
+
+	err = s.repository.Create(ctx, colaboradorCreate, foto)
 	if err != nil {
 		return result, err
 	}
 	return colaboradorCreate.toColaborador(), nil
+}
+
+func (s *Service) foto(
+	ctx context.Context,
+	idColaborador string,
+	usuarioAutenticado helpauth.UsuarioAutenticado,
+) ([]byte, error) {
+	if !helpauth.PerfilIsAdmin(usuarioAutenticado) {
+		return nil, errs.NewForbiddenError()
+	}
+
+	colaboradorID, err := uuid.Parse(idColaborador)
+	if err != nil {
+		return nil, errs.NewValidationError("ID inválido")
+	}
+
+	return s.repository.Foto(ctx, colaboradorID)
+}
+
+func (s *Service) atualizarFoto(
+	ctx context.Context,
+	idColaborador string,
+	request FotoRequest,
+	usuarioAutenticado helpauth.UsuarioAutenticado,
+) (Colaborador, error) {
+	var result Colaborador
+
+	if !helpauth.PerfilIsAdmin(usuarioAutenticado) {
+		return result, errs.NewForbiddenError()
+	}
+
+	colaboradorID, err := uuid.Parse(idColaborador)
+	if err != nil {
+		return result, errs.NewValidationError("ID inválido")
+	}
+
+	foto, err := processarFoto(request.Foto)
+	if err != nil {
+		return result, err
+	}
+
+	if err := s.repository.AtualizarFoto(ctx, colaboradorID, foto); err != nil {
+		return result, err
+	}
+
+	colaboradorRepository, err := s.repository.ByID(ctx, colaboradorID)
+	if err != nil {
+		return result, err
+	}
+
+	return colaboradorRepository.toColaborador(), nil
 }
 
 func (s *Service) alterarSituacao(
