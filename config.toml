@@ -4,9 +4,12 @@ name="flowtime.db"
 [server]
 port=8000
 shutdown_timeout=2
+login_tentativas_por_minuto_email=5
+login_tentativas_por_minuto_ip=20
 
 [sessao]
 duracao_horas=24
+cookie_seguro=false
 
 [ponto]
 fuso="America/Fortaleza"

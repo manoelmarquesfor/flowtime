@@ -4,8 +4,8 @@ import (
 	"context"
 	"net/http"
 
-	"github/manoelmarquesfor/flowtime/internal/constantes"
-	"github/manoelmarquesfor/flowtime/internal/errs"
+	"github.com/manoelmarquesfor/flowtime/internal/constantes"
+	"github.com/manoelmarquesfor/flowtime/internal/errs"
 )
 
 type contextKey string

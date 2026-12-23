@@ -15,13 +15,14 @@ func TestValidarProximaBatidaPrimeiraAceita(t *testing.T) {
 }
 
 func TestValidarProximaBatidaSeisAceitasESetimaRecusada(t *testing.T) {
-	var batidas []time.Time
+	batidas := make([]time.Time, 0, 6)
 
 	for n := range 6 {
 		agora := inicio.Add(time.Duration(n) * time.Hour)
 		if err := ValidarProximaBatida(batidas, agora, time.Minute, 6); err != nil {
 			t.Fatalf("batida %d recusada: %v", n+1, err)
 		}
+
 		batidas = append(batidas, agora)
 	}
 

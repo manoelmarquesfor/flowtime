@@ -6,10 +6,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github/manoelmarquesfor/flowtime/internal/constantes"
-	"github/manoelmarquesfor/flowtime/internal/errs"
-	"github/manoelmarquesfor/flowtime/internal/helpauth"
-	"github/manoelmarquesfor/flowtime/internal/webutil"
+	"github.com/manoelmarquesfor/flowtime/internal/constantes"
+	"github.com/manoelmarquesfor/flowtime/internal/errs"
+	"github.com/manoelmarquesfor/flowtime/internal/helpauth"
+	"github.com/manoelmarquesfor/flowtime/internal/webutil"
 
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
@@ -64,6 +64,7 @@ func (s *Service) getAll(
 
 	if ativo != "" {
 		var err error
+
 		ativoBool, err = strconv.ParseBool(ativo)
 		if err != nil {
 			return result, errs.NewValidationError("Erro ao converter parâmetro 'ativo' para booleano")
@@ -160,6 +161,7 @@ func (s *Service) delete(
 	if err != nil {
 		return err
 	}
+
 	if temRegistro {
 		return errs.NewEntidadeError("Usuário com registros no relatório de ponto não pode ser excluído, apenas inativado")
 	}

@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"github/manoelmarquesfor/flowtime/internal/errs"
+	"github.com/manoelmarquesfor/flowtime/internal/errs"
 
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"

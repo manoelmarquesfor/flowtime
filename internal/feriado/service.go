@@ -6,9 +6,9 @@ import (
 	"strings"
 	"time"
 
-	"github/manoelmarquesfor/flowtime/internal/errs"
-	"github/manoelmarquesfor/flowtime/internal/helpauth"
-	"github/manoelmarquesfor/flowtime/internal/webutil"
+	"github.com/manoelmarquesfor/flowtime/internal/errs"
+	"github.com/manoelmarquesfor/flowtime/internal/helpauth"
+	"github.com/manoelmarquesfor/flowtime/internal/webutil"
 )
 
 func NewService(repository *Repository) *Service {

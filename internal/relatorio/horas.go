@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github/manoelmarquesfor/flowtime/internal/config"
+	"github.com/manoelmarquesfor/flowtime/internal/config"
 )
 
 // statusAbonados zeram a jornada esperada do dia: não há horas faltantes, e o que for trabalhado é hora extra.
@@ -53,8 +53,10 @@ func calcularHoras(jornada config.Jornada, dia diaParaCalculo) horasDoDia {
 	trabalhado, completo := tempoTrabalhado(dia.Batidas)
 	if !completo {
 		resultado.Pendente = true
+
 		return resultado
 	}
+
 	resultado.Trabalhadas = formatarDuracao(trabalhado)
 
 	diferenca := trabalhado - esperado
@@ -64,6 +66,7 @@ func calcularHoras(jornada config.Jornada, dia diaParaCalculo) horasDoDia {
 
 	if diferenca < 0 {
 		resultado.Faltantes = formatarDuracao(-diferenca)
+
 		return resultado
 	}
 
@@ -71,6 +74,7 @@ func calcularHoras(jornada config.Jornada, dia diaParaCalculo) horasDoDia {
 	if dia.DiaSemana == time.Sunday || feriado {
 		percentual = jornada.PercentualExtraDomingoFeriado
 	}
+
 	resultado.Extras = formatarDuracao(diferenca)
 	resultado.PercentualExtra = &percentual
 

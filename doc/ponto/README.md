@@ -73,6 +73,7 @@ Em erro interno, a mensagem é genérica ("Erro interno do servidor") e o detalh
 - As telas se conectam em `GET /api/ponto/eventos` (SSE). A rota não exige login nem token: qualquer tela na rede recebe as batidas de todos os aparelhos, com nome e foto.
 - Eventos: `entidade` (batida aceita), `detail` (batida recusada) e `clear` (limpa a tela).
 - O servidor envia um ping a cada 30 segundos, e o navegador reconecta sozinho se a conexão cair.
+- Ao desligar, o servidor fecha essas conexões na hora. Quando ele volta, as telas reconectam sozinhas.
 
 ## Rotas
 

@@ -9,13 +9,13 @@ import (
 	"reflect"
 	"strings"
 
-	"github/manoelmarquesfor/flowtime/internal/errs"
+	"github.com/manoelmarquesfor/flowtime/internal/errs"
 )
 
 const (
 	jsonInvalido          string = "json inválido"
 	corpoRequisicaoVazio  string = "corpo da requisição vazio"
-	campoDesconhecidoJson string = "campo desconhecido no json"
+	campoDesconhecidoJSON string = "campo desconhecido no json"
 	tipoCampoInvalido     string = "tipo de campo inválido"
 	corpoMuitoGrande      string = "corpo da requisição muito grande"
 )
@@ -38,7 +38,7 @@ func DecodeJSON(body io.Reader, v any) error {
 func jsonFieldName(value any, fieldName string) string {
 	typeOf := reflect.TypeOf(value)
 
-	if typeOf.Kind() == reflect.Ptr {
+	if typeOf.Kind() == reflect.Pointer {
 		typeOf = typeOf.Elem()
 	}
 
@@ -73,6 +73,7 @@ func parseJSONError(value any, err error) error {
 			jsonFieldName(value, typeErr.Field),
 			typeErr.Type.String(),
 		)
+
 		return errs.NewEntidadeError(msg)
 	}
 
@@ -92,7 +93,7 @@ func parseJSONError(value any, err error) error {
 
 	// encoding/json não exporta um tipo para campo desconhecido, só a mensagem.
 	if campo, ok := strings.CutPrefix(err.Error(), "json: unknown field "); ok {
-		return errs.NewEntidadeError(fmt.Sprintf("%s: %s", campoDesconhecidoJson, campo))
+		return errs.NewEntidadeError(fmt.Sprintf("%s: %s", campoDesconhecidoJSON, campo))
 	}
 
 	// Qualquer outro erro de decodificação (ex.: JSON truncado) é erro do cliente, não 500.

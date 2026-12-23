@@ -2,6 +2,8 @@ package ponto
 
 import (
 	"bufio"
+	"context"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -46,10 +48,16 @@ func TestEventosSobreviveAoWriteTimeout(t *testing.T) {
 
 	srv := httptest.NewUnstartedServer(router)
 	srv.Config.WriteTimeout = 500 * time.Millisecond
+
 	srv.Start()
 	defer srv.Close()
 
-	resp, err := http.Get(srv.URL + "/ponto/eventos")
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL+"/ponto/eventos", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		t.Fatalf("conectar: %v", err)
 	}
@@ -61,13 +69,14 @@ func TestEventosSobreviveAoWriteTimeout(t *testing.T) {
 
 	linhas := make(chan string)
 
-	go func() {
-		scanner := bufio.NewScanner(resp.Body)
+	go func(corpo io.Reader) {
+		scanner := bufio.NewScanner(corpo)
 		for scanner.Scan() {
 			linhas <- scanner.Text()
 		}
+
 		close(linhas)
-	}()
+	}(resp.Body)
 
 	// Passa do WriteTimeout antes de publicar.
 	time.Sleep(time.Second)
@@ -97,5 +106,40 @@ func TestEventosSobreviveAoWriteTimeout(t *testing.T) {
 		case <-timeout:
 			t.Fatal("o evento não chegou")
 		}
+	}
+}
+
+func TestEventosEncerraNoShutdown(t *testing.T) {
+	broker := NewBroker()
+
+	router := chi.NewRouter()
+	NewHandler(nil, broker).RegisterRoutes(router, nil)
+
+	srv := httptest.NewUnstartedServer(router)
+	srv.Config.RegisterOnShutdown(broker.Encerrar)
+
+	srv.Start()
+	defer srv.Close()
+
+	req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, srv.URL+"/ponto/eventos", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		t.Fatalf("conectar: %v", err)
+	}
+	defer resp.Body.Close()
+
+	if _, err := bufio.NewReader(resp.Body).ReadString('\n'); err != nil {
+		t.Fatalf("ler o retry: %v", err)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+
+	if err := srv.Config.Shutdown(ctx); err != nil {
+		t.Fatalf("shutdown com cliente SSE conectado: %v", err)
 	}
 }

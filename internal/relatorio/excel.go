@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github/manoelmarquesfor/flowtime/internal/errs"
+	"github.com/manoelmarquesfor/flowtime/internal/errs"
 
 	"github.com/google/uuid"
 	"github.com/xuri/excelize/v2"
@@ -60,6 +60,7 @@ func (s *Service) excel(ctx context.Context, inicio, fim, idColaborador, ativo s
 	}
 
 	linha := 1
+
 	for _, c := range p.colaboradores {
 		registros := porColaborador[c.ID]
 		if len(registros) == 0 {
@@ -70,6 +71,7 @@ func (s *Service) excel(ctx context.Context, inicio, fim, idColaborador, ativo s
 		if err != nil {
 			return Planilha{}, errs.NewInternalError("Erro ao montar a planilha: " + err.Error())
 		}
+
 		linha = proxima + linhasEntreBlocos
 	}
 
@@ -102,7 +104,7 @@ func (s *Service) escreverBloco(
 	f *excelize.File,
 	e estilosPlanilha,
 	inicio int,
-	c colaboradorRelatorio,
+	c ColaboradorRelatorio,
 	registros []Registro,
 	feriados map[string]string,
 ) (int, error) {
@@ -128,20 +130,24 @@ func (s *Service) escreverBloco(
 		w.mesclar(celula(col.coluna, t), celula(col.coluna, t+2))
 		w.texto(celula(col.coluna, t), col.titulo, e.cabecalho)
 	}
+
 	w.mesclar(celula("E", t), celula("J", t))
 	w.texto(celula("E", t), "Horário de Trabalho", e.cabecalho)
 	w.mesclar(celula("L", t), celula("M", t+1))
 	w.texto(celula("L", t), "Rendimentos", e.cabecalho)
 	w.mesclar(celula("N", t), celula("O", t+1))
 	w.texto(celula("N", t), "Descontos", e.cabecalho)
+
 	for i, par := range []string{"1º", "2º", "3º"} {
 		coluna := string(rune('E' + 2*i))
 		w.mesclar(celula(coluna, t+1), celula(string(rune('F'+2*i)), t+1))
 		w.texto(celula(coluna, t+1), par, e.cabecalho)
 	}
+
 	for i, titulo := range []string{"ENTRADA", "SAÍDA", "ENTRADA", "SAÍDA", "ENTRADA", "SAÍDA"} {
 		w.texto(celula(string(rune('E'+i)), t+2), titulo, e.cabecalho)
 	}
+
 	w.texto(celula("L", t+2), fmt.Sprintf("HE %d%%", s.jornada.PercentualExtra), e.cabecalho)
 	w.texto(celula("M", t+2), fmt.Sprintf("HE %d%%", s.jornada.PercentualExtraDomingoFeriado), e.cabecalho)
 	w.texto(celula("N", t+2), "ATRASO", e.cabecalho)
@@ -168,6 +174,7 @@ func (s *Service) escreverBloco(
 		if turno := s.jornada.TurnoDoDia(data.Weekday()); turno != nil && !feriado {
 			jornada = int(turno.Duracao() / time.Minute)
 		}
+
 		if jornada > 0 {
 			w.formula(celula("D", l), fmt.Sprintf(
 				`IF(OR(C%[1]d="%[2]s",C%[1]d="%[3]s",C%[1]d="%[4]s",C%[1]d="%[5]s"),0,%[6]d/1440)`,
@@ -179,12 +186,15 @@ func (s *Service) escreverBloco(
 		for j, hora := range r.horarios() {
 			if *hora == nil {
 				w.estilo(celula(string(rune('E'+j)), l), e.hora)
+
 				continue
 			}
+
 			minutos, err := minutosDoDia(**hora)
 			if err != nil {
 				return 0, err
 			}
+
 			w.numero(celula(string(rune('E'+j)), l), float64(minutos)/1440, e.hora)
 		}
 
@@ -208,21 +218,26 @@ func (s *Service) escreverBloco(
 		if obs == "" {
 			obs = feriados[r.Data]
 		}
+
 		w.texto(celula("P", l), obs, e.texto)
 	}
+
 	ultima := primeira + len(registros) - 1
 
 	// Totais do período.
 	w.texto(celula("C", inicio+1), "TOTAL CH:", e.total)
+
 	for _, coluna := range []string{"D", "K", "L", "M", "N", "O"} {
 		w.formula(celula(coluna, inicio+1), fmt.Sprintf("SUM(%s%d:%s%d)", coluna, primeira, coluna, ultima), e.totalHoras)
 	}
 
 	validacao := excelize.NewDataValidation(true)
+
 	validacao.Sqref = fmt.Sprintf("C%d:C%d", primeira, ultima)
 	if err := validacao.SetDropList(listaStatus()); err != nil {
 		return 0, err
 	}
+
 	if err := f.AddDataValidation(abaRelatorio, validacao); err != nil {
 		return 0, err
 	}
@@ -376,6 +391,7 @@ func criarEstilos(f *excelize.File) (estilosPlanilha, error) {
 		if err != nil {
 			return estilosPlanilha{}, err
 		}
+
 		ids[i] = id
 	}
 

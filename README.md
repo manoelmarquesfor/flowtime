@@ -1,136 +1,155 @@
 # Flowtime
 
-Aplicacao simples e funcional de controle de ponto para registrar e acompanhar batidas de jornada no dia a dia.
+[![ci](https://github.com/manoelmarquesfor/flowtime/actions/workflows/ci.yml/badge.svg)](https://github.com/manoelmarquesfor/flowtime/actions/workflows/ci.yml)
+[![licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-blue.svg)](LICENSE)
 
-Construida em Go, com API HTTP e interface web integradas, a solucao combina organizacao por dominio, autenticacao por sessao e regras de negocio objetivas para manter clareza tecnica sem perder foco no uso real.
+Controle interno de jornada para empresas pequenas: o colaborador bate o ponto aproximando uma tag NFC de um leitor, e o administrador acompanha as batidas, ajusta os dias e exporta o relatório de horas para o Excel.
 
-Como projeto de portfolio, evolui de forma incremental com proximos passos voltados a batida por tag NFC e geracao de relatorios em Excel.
+Tudo roda em um único binário em Go, com o banco SQLite em um arquivo e as telas web servidas pelo próprio servidor.
 
-## O que o projeto ja faz
+> O Flowtime é um controle interno. Ele não é um registrador de ponto eletrônico (REP) certificado e não foi avaliado contra a legislação de ponto eletrônico.
 
-- Login e logout com sessao por cookie
-- Gestao de usuarios com perfil de acesso
-- Gestao de colaboradores, com foto
-- Cadastro e consulta de feriados
-- Interface web integrada ao backend
-- Batida de ponto por tag NFC, com token por aparelho e regras no `config.toml`
-- Tela de ponto atualizada em tempo real por SSE
-- Relatorio de ponto em tela, com ajuste de status e observacao, preenchimento automatico e auditoria
-- Calculo de horas trabalhadas, extras (50% e 100%) e faltantes pela jornada do `config.toml`
-- Exportacao do relatorio para Excel, com formulas que recalculam ao editar a planilha
+## O que faz
 
-## Stack
+- **Batida por tag NFC:** cada leitor tem um token próprio. A tela de ponto mostra o nome e a foto de quem bateu, em tempo real.
+- **Regras da batida no `config.toml`:** intervalo mínimo entre batidas, máximo de batidas por dia e fuso horário.
+- **Relatório de ponto:** por período de até 32 dias, com ajuste de status e observação, preenchimento automático dos dias e auditoria de toda alteração.
+- **Cálculo de horas:** jornada por dia da semana, horas extras de 50% e 100% (domingos e feriados), horas faltantes e tolerância.
+- **Excel:** o relatório sai com fórmulas, então a planilha recalcula sozinha ao ser editada.
+- **Usuários com perfis:** MASTER, ADMIN e USER, com sessão por cookie, uma sessão por usuário e limite de tentativas de login.
+- **Cadastros:** colaboradores (com foto) e feriados.
 
-- Go
-- SQLite
-- Chi Router
-- Docker + Compose
+## Como rodar
 
-## Como executar
-
-### Local
-
-```bash
-make download
-make app
-```
-
-Aplicacao disponivel em:
-- http://localhost:8000/: tela de ponto, com o botao **Entrar** para a administracao
-- http://localhost:8000/menu: menu da administracao (exige login)
-- http://localhost:8000/api/health
-
-### Com container
+Com Docker:
 
 ```bash
 make deploy
 ```
 
-Para parar:
+Sem Docker, com Go 1.27 ou mais novo:
 
 ```bash
-make deploy-stop
+make app
 ```
 
-Para iniciar novamente:
+Depois, abra:
 
-```bash
-make deploy-start
-```
-
-Para acompanhar logs:
-
-```bash
-make deploy-logs
-```
+- <http://localhost:8000/>: tela de ponto, com o botão **Entrar** para a administração;
+- <http://localhost:8000/menu>: administração (exige login).
 
 ### Primeiro acesso
 
-Na primeira execucao, o banco e criado com um usuario MASTER padrao:
+O banco é criado na primeira execução com um usuário MASTER:
 
 | E-mail | Senha |
 |---|---|
 | `admin@admin.com` | `ncy6rqy3APM@fxf4ryv` |
 
-> **Importante:** essa senha e publica. Logo apos subir o projeto, entre com esse usuario e troque a senha em **Perfil**, no menu.
+> **Importante:** essa senha é pública. Logo após subir o sistema, entre com esse usuário e troque a senha em **Perfil**, no menu.
 
-### Configuracao
+### Configuração
 
-As configuracoes ficam no `config.toml`, na raiz do projeto. Os campos, as regras e como alterar no container estao em [doc/config](doc/config/README.md).
+Tudo fica no `config.toml`, na raiz do projeto: porta, sessão, limites de login, aparelhos de ponto, jornada e percentuais de hora extra. Os campos e as regras estão em [doc/config](doc/config/README.md).
 
-> **Importante:** o token do aparelho de ponto no `config.toml` e um exemplo publico. Troque por um valor aleatorio antes de usar, como explicado em [doc/config](doc/config/README.md#pontoaparelhos).
+> **Importante:** o token do aparelho de ponto no `config.toml` é um exemplo público. Troque por um valor aleatório antes de usar, como explicado em [doc/config](doc/config/README.md#pontoaparelhos).
+
+### Outros comandos
+
+| Comando | O que faz |
+|---|---|
+| `make help` | Lista os comandos |
+| `make test` | Roda os testes |
+| `make linter` | Roda o golangci-lint (v2) |
+| `make vulncheck` | Procura vulnerabilidades conhecidas no código e nas dependências |
+| `make build` | Gera o binário em `build/` |
+| `make deploy-stop` | Para os containers |
+| `make deploy-start` | Inicia os containers |
+| `make deploy-logs` | Mostra os logs dos containers |
 
 ### Backup do banco
 
-O SQLite roda em modo WAL: alem de `data/flowtime.db`, existem `flowtime.db-wal` e `flowtime.db-shm`. Copiar so o `.db` com a aplicacao rodando pode gerar um backup incompleto. Pare a aplicacao antes de copiar a pasta `data`, ou gere uma copia consistente com ela rodando:
+O SQLite roda em modo WAL: além de `data/flowtime.db`, existem `flowtime.db-wal` e `flowtime.db-shm`. Copiar só o `.db` com o sistema rodando pode gerar um backup incompleto. Pare o sistema antes de copiar a pasta `data`, ou gere uma cópia consistente com ele rodando:
 
 ```bash
 sqlite3 data/flowtime.db "VACUUM INTO 'backup.db'"
 ```
 
-## Comandos uteis
+## Arquitetura
 
-- `make help`: lista todos os comandos disponiveis
-- `make app`: roda a aplicacao local
-- `make build`: gera o binario da aplicacao
+```text
+leitor NFC ──POST /api/ponto/registrar/tag/{tag}──┐
+                                                  ▼
+navegador ──── telas e /api ────────────▶  servidor Go (chi) ──▶ SQLite (data/flowtime.db)
+                                                  │
+tela de ponto ◀──── GET /api/ponto/eventos (SSE) ─┘
+```
 
-## Endpoints principais
+O código é organizado por domínio. Cada pasta de `internal` tem o seu `handler` (HTTP), `service` (regras) e `repository` (SQL):
 
-- Auth: /api/auth/*
-- Usuario: /api/usuario/*
-- Colaborador: /api/colaborador/*
-- Feriado: /api/feriado/*
-- Ponto: /api/ponto/*
-- Relatorio: /api/relatorios/*
-- Health: /api/health
+| Pasta | Conteúdo |
+|---|---|
+| `cmd/server` | Inicialização: configuração, banco, rotas e desligamento |
+| `internal/auth` | Login, logout e limite de tentativas |
+| `internal/usuario` | Usuários e perfis |
+| `internal/colaborador` | Colaboradores e fotos |
+| `internal/feriado` | Feriados |
+| `internal/ponto` | Batida por tag e eventos SSE |
+| `internal/relatorio` | Relatório, cálculo de horas, ajustes, auditoria e Excel |
+| `internal/config` | Leitura e validação do `config.toml` |
+| `internal/database` | Conexão SQLite e migrations (goose) |
+| `internal/middleware` | Validação da sessão |
+| `web` | Telas HTML e arquivos estáticos, embutidos no binário |
+| `doc/<feature>` | Regras de negócio de cada parte |
+| `doc/http` | Coleção do [Bruno](https://www.usebruno.com/) com exemplos da API |
 
-## Testando a API
+## Decisões técnicas
 
-As requisicoes de exemplo estao em `doc/http`, como uma colecao do [Bruno](https://www.usebruno.com/).
+- **SQLite:** o sistema atende uma empresa em um servidor só. Um arquivo de banco dispensa um serviço a mais, e o backup é uma cópia. As escritas usam transação `IMMEDIATE`, o que serializa as batidas simultâneas sem perder nenhuma.
+- **Sessão em cookie, não JWT:** a sessão fica no banco, então o servidor pode encerrá-la na hora: no logout, num novo login ou quando o usuário é inativado. O cookie é `HttpOnly`, e o JavaScript da página não o lê.
+- **SSE, não WebSocket:** a tela de ponto só recebe dados. O SSE usa HTTP comum e o navegador reconecta sozinho.
+- **Organização por domínio:** cada funcionalidade fica em uma pasta, com as suas regras e o seu SQL, e a documentação segue a mesma divisão em `doc/`.
+- **Regras no `config.toml`:** jornada, tolerância, percentuais e limites mudam sem recompilar e são validados quando o servidor sobe.
+- **Excel com fórmulas:** horas, extras e faltas são fórmulas, não valores fixos. Quem corrigir uma batida na planilha vê os totais recalculados.
 
-1. No Bruno, abra a colecao pela pasta `doc/http`.
-2. Copie `doc/http/.env.example` para `doc/http/.env` e preencha as credenciais. O `.env` nao vai para o Git.
+## Limites conhecidos
+
+- **Uma instância só:** o limite de tentativas de login e as conexões SSE ficam na memória do processo. Rodar mais de uma instância exige guardar isso fora dele.
+- **HTTPS fica fora do sistema:** use um proxy reverso na frente e ligue `cookie_seguro` no `config.toml`.
+- **Turno que passa da meia-noite:** fica dividido em dois dias. Veja [doc/ponto](doc/ponto/README.md#limite-conhecido-turno-depois-da-meia-noite).
+- **Até 6 batidas por dia:** o relatório mostra até três pares de entrada e saída.
+- **Sem adicional noturno e sem valores em dinheiro:** o relatório mostra só as horas e o percentual da hora extra.
+- **Tela de ponto aberta:** qualquer tela na rede recebe as batidas, com nome e foto. Use o sistema numa rede interna. Veja [doc/ponto](doc/ponto/README.md#eventos-para-as-telas).
+
+## Documentação
+
+| Parte | Regras |
+|---|---|
+| Configuração | [doc/config](doc/config/README.md) |
+| Login e sessão | [doc/auth](doc/auth/README.md) |
+| Usuários | [doc/usuario](doc/usuario/README.md) |
+| Colaboradores | [doc/colaborador](doc/colaborador/README.md) |
+| Feriados | [doc/feriado](doc/feriado/README.md) |
+| Batida de ponto | [doc/ponto](doc/ponto/README.md) |
+| Relatório e Excel | [doc/relatorio](doc/relatorio/README.md) |
+
+### Testando a API
+
+As requisições de exemplo estão em `doc/http`, como uma coleção do [Bruno](https://www.usebruno.com/).
+
+1. No Bruno, abra a coleção pela pasta `doc/http`.
+2. Copie `doc/http/.env.example` para `doc/http/.env` e preencha as credenciais. O `.env` não vai para o Git.
 3. Selecione o environment `local`.
-4. Execute `auth/Login` primeiro. O Bruno guarda o cookie de sessao e envia nas demais requisicoes.
+4. Execute `auth/Login` primeiro. O Bruno guarda o cookie de sessão e o envia nas demais requisições.
 
-## Estrutura resumida
+## Segurança
 
-- cmd/server: inicializacao da aplicacao
-- internal: regra de negocio e acesso a dados
-- web: paginas e assets
-- doc/http: colecao do Bruno com exemplos de uso da API
-- doc/<feature>: regras de negocio de cada feature (ex.: [doc/usuario](doc/usuario/README.md))
+Encontrou uma falha? Não abra uma issue pública. Veja como reportar em [SECURITY.md](SECURITY.md).
 
-## Sobre o portfolio
+## Licença
 
-Este projeto foi construido para demonstrar:
-- modelagem de uma aplicacao simples de controle de ponto
-- organizacao de backend em Go por dominios
-- integracao entre API e frontend com deploy simples
-- evolucao incremental de funcionalidades (registro e relatorios)
+[MIT](LICENSE)
 
 ## Contato
 
-Para conversar sobre o projeto, sugerir melhorias ou tirar duvidas:
-- GitHub: github.com/manoelmarquesfor
-
+Para conversar sobre o projeto, sugerir melhorias ou tirar dúvidas: [github.com/manoelmarquesfor](https://github.com/manoelmarquesfor).

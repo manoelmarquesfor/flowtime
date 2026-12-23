@@ -6,6 +6,26 @@ import (
 	"time"
 )
 
+func TestServerValidar(t *testing.T) {
+	casos := []struct {
+		email, ip int
+		valido    bool
+	}{
+		{5, 20, true},
+		{1, 1, true},
+		{0, 20, false},
+		{5, 0, false},
+		{-1, 20, false},
+	}
+
+	for _, c := range casos {
+		err := Server{LoginTentativasPorMinutoEmail: c.email, LoginTentativasPorMinutoIP: c.ip}.validar()
+		if c.valido != (err == nil) {
+			t.Fatalf("email=%d ip=%d: esperava válido=%v, veio %v", c.email, c.ip, c.valido, err)
+		}
+	}
+}
+
 func TestSessaoValidar(t *testing.T) {
 	casos := map[int]bool{0: false, -1: false, 1: true, 24: true, 720: true, 721: false}
 
@@ -84,6 +104,7 @@ func TestPontoValidar(t *testing.T) {
 			if c.valido && err != nil {
 				t.Fatalf("esperava válido, veio erro: %v", err)
 			}
+
 			if !c.valido && err == nil {
 				t.Fatal("esperava erro, veio válido")
 			}
@@ -96,6 +117,7 @@ func TestPontoValidarCarregaFuso(t *testing.T) {
 	if err := p.validar(); err != nil {
 		t.Fatal(err)
 	}
+
 	if p.Local == nil || p.Local.String() != "America/Fortaleza" {
 		t.Fatalf("fuso não carregado: %v", p.Local)
 	}
@@ -110,12 +132,15 @@ func TestJornadaTurnoDoDia(t *testing.T) {
 	if turno := p.Jornada.TurnoDoDia(time.Monday); turno == nil || turno.Duracao() != 9*time.Hour {
 		t.Fatalf("segunda de 08:00 às 17:00 deveria durar 9h, veio %+v", turno)
 	}
+
 	if turno := p.Jornada.TurnoDoDia(time.Saturday); turno == nil || turno.Duracao() != 4*time.Hour {
 		t.Fatalf("sábado de 08:00 às 12:00 deveria durar 4h, veio %+v", turno)
 	}
+
 	if turno := p.Jornada.TurnoDoDia(time.Sunday); turno != nil {
 		t.Fatalf("domingo não tem turno, veio %+v", turno)
 	}
+
 	if p.Jornada.Tolerancia() != 10*time.Minute {
 		t.Fatalf("tolerância deveria ser 10min, veio %v", p.Jornada.Tolerancia())
 	}

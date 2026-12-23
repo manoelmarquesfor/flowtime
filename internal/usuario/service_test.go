@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github/manoelmarquesfor/flowtime/internal/database"
-	"github/manoelmarquesfor/flowtime/internal/errs"
-	"github/manoelmarquesfor/flowtime/internal/helpauth"
+	"github.com/manoelmarquesfor/flowtime/internal/database"
+	"github.com/manoelmarquesfor/flowtime/internal/errs"
+	"github.com/manoelmarquesfor/flowtime/internal/helpauth"
 
 	"github.com/google/uuid"
 )
@@ -18,6 +18,7 @@ func TestDeleteRecusaUsuarioComRegistroDePonto(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	t.Cleanup(func() { db.Close() })
 
 	if err := database.Migrate(db.DB); err != nil {
@@ -37,7 +38,7 @@ func TestDeleteRecusaUsuarioComRegistroDePonto(t *testing.T) {
 		{`INSERT INTO ponto_ajuste (id, colaborador_id, data, usuario_id, acao, status_novo, dt_alteracao)
 			VALUES (?, ?, '2026-12-21', ?, 'ajuste', 'Folga', '2026-12-22T10:00:00-03:00')`, []any{uuid.New(), colaborador, comRegistro}},
 	} {
-		if _, err := db.Exec(query.sql, query.args...); err != nil {
+		if _, err := db.ExecContext(t.Context(), query.sql, query.args...); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -45,6 +46,7 @@ func TestDeleteRecusaUsuarioComRegistroDePonto(t *testing.T) {
 	service := NewService(NewRepository(db))
 
 	err = service.delete(context.Background(), comRegistro.String(), master)
+
 	var errEntidade *errs.EntidadeError
 	if !errors.As(err, &errEntidade) {
 		t.Fatalf("usuário com histórico no relatório de ponto não pode ser excluído: veio %v", err)

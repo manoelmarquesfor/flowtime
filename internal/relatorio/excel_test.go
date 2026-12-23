@@ -29,7 +29,7 @@ func planilhaDeTeste(t *testing.T) (cenario, *excelize.File) {
 	}
 	for data, horas := range batidas {
 		for _, h := range horas {
-			_, err := c.db.Exec(`INSERT INTO batida (id, colaborador_id, data, data_hora, aparelho) VALUES (?, ?, ?, ?, 'Entrada')`,
+			_, err := c.db.ExecContext(t.Context(), `INSERT INTO batida (id, colaborador_id, data, data_hora, aparelho) VALUES (?, ?, ?, ?, 'Entrada')`,
 				uuid.New(), c.maria, data, data+"T"+h+"-03:00")
 			if err != nil {
 				t.Fatal(err)
@@ -40,6 +40,7 @@ func planilhaDeTeste(t *testing.T) (cenario, *excelize.File) {
 	if _, err := c.service.ajustarDia(ctx, admin, c.maria.String(), "2026-12-15", AjusteRequest{Status: texto(StatusAtestado)}); err != nil {
 		t.Fatal(err)
 	}
+
 	if _, err := c.service.ajustarDia(ctx, admin, c.maria.String(), "2026-12-14", AjusteRequest{Observacao: texto("=1+1")}); err != nil {
 		t.Fatal(err)
 	}
@@ -53,6 +54,7 @@ func planilhaDeTeste(t *testing.T) (cenario, *excelize.File) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	t.Cleanup(func() { f.Close() })
 
 	return c, f
@@ -73,6 +75,7 @@ func minutosDaCelula(t *testing.T, f *excelize.File, c string) string {
 	}
 
 	minutos := int(math.Round(numero * 1440))
+
 	return fmt.Sprintf("%02d:%02d", minutos/60, minutos%60)
 }
 
@@ -89,16 +92,19 @@ func linhaDaData(t *testing.T, f *excelize.File, data string) int {
 		if len(linha) == 0 {
 			continue
 		}
+
 		serial, err := strconv.ParseFloat(linha[0], 64)
 		if err != nil {
 			continue
 		}
+
 		if dataDoSerial(serial) == data {
 			return i + 1
 		}
 	}
 
 	t.Fatalf("dia %s não encontrado na planilha", data)
+
 	return 0
 }
 
@@ -120,6 +126,7 @@ func TestExcelFormulasBatemComOCalculoDaTela(t *testing.T) {
 	}
 
 	zero := "00:00"
+
 	for _, r := range registros {
 		l := linhaDaData(t, f, r.Data)
 
@@ -132,9 +139,11 @@ func TestExcelFormulasBatemComOCalculoDaTela(t *testing.T) {
 		if r.Extras != nil && *r.PercentualExtra == 50 {
 			he50 = *r.Extras
 		}
+
 		if r.Extras != nil && *r.PercentualExtra == 100 {
 			he100 = *r.Extras
 		}
+
 		if r.Faltantes != nil && valor(r.Trabalhadas) == zero {
 			falta = *r.Faltantes
 		} else if r.Faltantes != nil {
@@ -142,7 +151,8 @@ func TestExcelFormulasBatemComOCalculoDaTela(t *testing.T) {
 		}
 
 		esperado := []string{total, he50, he100, atraso, falta}
-		var veio []string
+
+		veio := make([]string, 0, len(esperado))
 		for _, coluna := range []string{"K", "L", "M", "N", "O"} {
 			veio = append(veio, minutosDaCelula(t, f, celula(coluna, l)))
 		}
@@ -168,6 +178,7 @@ func TestExcelRecalculaAoEditar(t *testing.T) {
 	if err := f.SetCellFloat(abaRelatorio, celula("F", l), 20.0/24, -1, 64); err != nil {
 		t.Fatal(err)
 	}
+
 	if he := minutosDaCelula(t, f, celula("L", l)); he != "03:00" {
 		t.Fatalf("depois de editar a saída, esperava 03:00 de extra, veio %s", he)
 	}
@@ -177,9 +188,11 @@ func TestExcelRecalculaAoEditar(t *testing.T) {
 	if falta := minutosDaCelula(t, f, celula("O", sexta)); falta != "09:00" {
 		t.Fatalf("sexta sem batida deveria ter 09:00 de falta, veio %s", falta)
 	}
+
 	if err := f.SetCellStr(abaRelatorio, celula("C", sexta), StatusAtestado); err != nil {
 		t.Fatal(err)
 	}
+
 	if falta := minutosDaCelula(t, f, celula("O", sexta)); falta != "00:00" {
 		t.Fatalf("com Atestado a falta deveria sumir, veio %s", falta)
 	}
@@ -188,6 +201,7 @@ func TestExcelRecalculaAoEditar(t *testing.T) {
 	if err := f.SetCellFloat(abaRelatorio, "K1", 5, -1, 64); err != nil {
 		t.Fatal(err)
 	}
+
 	if he := minutosDaCelula(t, f, celula("L", linhaDaData(t, f, "2026-12-16"))); he != "00:08" {
 		t.Fatalf("com tolerância de 5 minutos, esperava 00:08 de extra, veio %s", he)
 	}
@@ -197,10 +211,12 @@ func TestExcelGravaTextoComoTexto(t *testing.T) {
 	_, f := planilhaDeTeste(t)
 
 	l := linhaDaData(t, f, "2026-12-14")
+
 	formula, err := f.GetCellFormula(abaRelatorio, celula("P", l))
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	texto, err := f.GetCellValue(abaRelatorio, celula("P", l))
 	if err != nil {
 		t.Fatal(err)

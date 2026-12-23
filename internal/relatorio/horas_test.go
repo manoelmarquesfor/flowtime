@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github/manoelmarquesfor/flowtime/internal/config"
+	"github.com/manoelmarquesfor/flowtime/internal/config"
 )
 
 // jornadaTeste: segunda a sexta das 08:00 às 17:00 (9h), sábado das 08:00 às 12:00 (4h), domingo sem turno.
@@ -23,12 +23,14 @@ var jornadaTeste = config.Jornada{
 func batidasEm(t *testing.T, data string, horas ...string) []time.Time {
 	t.Helper()
 
-	var batidas []time.Time
+	batidas := make([]time.Time, 0, len(horas))
+
 	for _, h := range horas {
 		b, err := time.Parse("2006-01-02 15:04:05", data+" "+h)
 		if err != nil {
 			t.Fatal(err)
 		}
+
 		batidas = append(batidas, b)
 	}
 
@@ -81,6 +83,7 @@ func TestCalcularHoras(t *testing.T) {
 		if p == nil {
 			return ""
 		}
+
 		return *p
 	}
 
@@ -99,12 +102,14 @@ func TestCalcularHoras(t *testing.T) {
 			if h.TurnoInicio != nil {
 				turno = *h.TurnoInicio + "-" + *h.TurnoFim
 			}
+
 			percentual := 0
 			if h.PercentualExtra != nil {
 				percentual = *h.PercentualExtra
 			}
 
 			veio := []any{turno, valorOuVazio(h.Trabalhadas), valorOuVazio(h.Extras), percentual, valorOuVazio(h.Faltantes), h.Pendente}
+
 			esperado := []any{c.turno, c.trabalhadas, c.extras, c.percentual, c.faltantes, c.pendente}
 			for i := range esperado {
 				if veio[i] != esperado[i] {

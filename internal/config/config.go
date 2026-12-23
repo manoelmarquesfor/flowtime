@@ -44,6 +44,10 @@ func LoadConfig() (*Config, error) {
 		return nil, ErrFalhaCarregarConfig
 	}
 
+	if err := cfg.Server.validar(); err != nil {
+		return nil, fmt.Errorf("config.toml [server]: %w", err)
+	}
+
 	if err := cfg.Sessao.validar(); err != nil {
 		return nil, fmt.Errorf("config.toml [sessao]: %w", err)
 	}
@@ -53,6 +57,18 @@ func LoadConfig() (*Config, error) {
 	}
 
 	return &cfg, nil
+}
+
+func (s Server) validar() error {
+	if s.LoginTentativasPorMinutoEmail < 1 {
+		return errors.New("login_tentativas_por_minuto_email deve ser no mínimo 1")
+	}
+
+	if s.LoginTentativasPorMinutoIP < 1 {
+		return errors.New("login_tentativas_por_minuto_ip deve ser no mínimo 1")
+	}
+
+	return nil
 }
 
 func (s Sessao) validar() error {
@@ -68,6 +84,7 @@ func (p *Ponto) validar() error {
 	if p.Fuso == "" || err != nil {
 		return fmt.Errorf("fuso %q inválido, use um nome como \"America/Fortaleza\"", p.Fuso)
 	}
+
 	p.Local = local
 
 	if p.IntervaloMinimoMinutos < 1 {
@@ -83,6 +100,7 @@ func (p *Ponto) validar() error {
 	}
 
 	nomes := make(map[string]bool, len(p.Aparelhos))
+
 	tokens := make(map[string]bool, len(p.Aparelhos))
 	for i := range p.Aparelhos {
 		a := &p.Aparelhos[i]
@@ -92,20 +110,25 @@ func (p *Ponto) validar() error {
 		if a.Nome == "" {
 			return fmt.Errorf("aparelho %d sem nome", i+1)
 		}
+
 		if len([]rune(a.Nome)) > tamanhoMaximoNomeAparelho {
 			return fmt.Errorf("nome do aparelho %q deve ter no máximo %d caracteres", a.Nome, tamanhoMaximoNomeAparelho)
 		}
+
 		if nomes[a.Nome] {
 			return fmt.Errorf("nome do aparelho %q repetido", a.Nome)
 		}
+
 		nomes[a.Nome] = true
 
 		if len(a.Token) < tamanhoMinimoToken {
 			return fmt.Errorf("token do aparelho %q deve ter no mínimo %d caracteres", a.Nome, tamanhoMinimoToken)
 		}
+
 		if tokens[a.Token] {
 			return fmt.Errorf("token do aparelho %q repetido", a.Nome)
 		}
+
 		tokens[a.Token] = true
 
 		if a.Token == tokenExemplo {
@@ -134,10 +157,12 @@ func (j *Jornada) validar() error {
 	}
 
 	algum := false
+
 	for dia, turno := range j.turnos() {
 		if turno == nil {
 			continue
 		}
+
 		algum = true
 
 		if err := turno.validar(); err != nil {

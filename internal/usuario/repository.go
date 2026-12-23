@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"errors"
 
-	"github/manoelmarquesfor/flowtime/internal/errs"
+	"github.com/manoelmarquesfor/flowtime/internal/errs"
 
 	"github.com/google/uuid"
 	"github.com/jmoiron/sqlx"
@@ -110,8 +110,10 @@ func (r *Repository) UsuarioAll(ctx context.Context, ativo *bool) ([]UsuarioRepo
 
 	where := ""
 	args := []interface{}{}
+
 	if ativo != nil {
 		where = "WHERE ativo = ?"
+
 		args = append(args, *ativo)
 	}
 

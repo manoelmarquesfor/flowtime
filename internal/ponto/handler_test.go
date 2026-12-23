@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github/manoelmarquesfor/flowtime/internal/config"
+	"github.com/manoelmarquesfor/flowtime/internal/config"
 
 	"github.com/go-chi/chi/v5"
 )
@@ -19,9 +19,12 @@ func novoRouterTeste(t *testing.T) (*chi.Mux, *Broker) {
 
 	db := novoBancoTeste(t)
 	agora := time.Date(2026, 12, 22, 11, 0, 0, 0, time.UTC)
+
 	var chamadas int
-	service := novoServiceTeste(t, db, 6, func() time.Time {
+
+	service := novoServiceTeste(t, db, func() time.Time {
 		chamadas++
+
 		return agora.Add(time.Duration(chamadas) * time.Hour)
 	})
 
@@ -32,11 +35,12 @@ func novoRouterTeste(t *testing.T) (*chi.Mux, *Broker) {
 	return router, broker
 }
 
-func registrar(router http.Handler, tag, authorization string) *httptest.ResponseRecorder {
-	req := httptest.NewRequest(http.MethodPost, "/ponto/registrar/tag/"+tag, nil)
+func registrar(t *testing.T, router http.Handler, tag, authorization string) *httptest.ResponseRecorder {
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, "/ponto/registrar/tag/"+tag, nil)
 	if authorization != "" {
 		req.Header.Set("Authorization", authorization)
 	}
+
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, req)
 
@@ -45,6 +49,7 @@ func registrar(router http.Handler, tag, authorization string) *httptest.Respons
 
 func TestRegistrarPorTagExigeTokenDoAparelho(t *testing.T) {
 	router, broker := novoRouterTeste(t)
+
 	ch := broker.inscrever()
 	defer broker.cancelar(ch)
 
@@ -54,7 +59,7 @@ func TestRegistrarPorTagExigeTokenDoAparelho(t *testing.T) {
 		"token errado":   "Bearer token-que-nao-existe-aqui",
 		"token parecido": "Bearer " + tokenTeste + "x",
 	} {
-		if rec := registrar(router, tagTeste, auth); rec.Code != http.StatusUnauthorized {
+		if rec := registrar(t, router, tagTeste, auth); rec.Code != http.StatusUnauthorized {
 			t.Fatalf("%s: esperava 401, veio %d", nome, rec.Code)
 		}
 	}
@@ -68,10 +73,11 @@ func TestRegistrarPorTagExigeTokenDoAparelho(t *testing.T) {
 
 func TestRegistrarPorTagRespondeOMesmoQueEnviaPorSSE(t *testing.T) {
 	router, broker := novoRouterTeste(t)
+
 	ch := broker.inscrever()
 	defer broker.cancelar(ch)
 
-	rec := registrar(router, tagTeste, "Bearer "+tokenTeste)
+	rec := registrar(t, router, tagTeste, "Bearer "+tokenTeste)
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("esperava 201, veio %d: %s", rec.Code, rec.Body.String())
 	}
@@ -87,6 +93,7 @@ func TestRegistrarPorTagRespondeOMesmoQueEnviaPorSSE(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &resposta); err != nil {
 		t.Fatal(err)
 	}
+
 	if resposta.Nome != "Maria" || resposta.Tipo != "entrada" || resposta.DataHora == "" || resposta.Imagem == "" {
 		t.Fatalf("resposta incompleta: %+v", resposta)
 	}
@@ -94,10 +101,11 @@ func TestRegistrarPorTagRespondeOMesmoQueEnviaPorSSE(t *testing.T) {
 
 func TestRegistrarPorTagRecusadaRespondeOMesmoQueEnviaPorSSE(t *testing.T) {
 	router, broker := novoRouterTeste(t)
+
 	ch := broker.inscrever()
 	defer broker.cancelar(ch)
 
-	rec := registrar(router, "NAOEXISTE", "Bearer "+tokenTeste)
+	rec := registrar(t, router, "NAOEXISTE", "Bearer "+tokenTeste)
 	if rec.Code != http.StatusNotFound {
 		t.Fatalf("esperava 404, veio %d", rec.Code)
 	}
@@ -122,11 +130,13 @@ func conferirMesmoJSON(t *testing.T, resposta []byte, dadosEvento any) {
 	if err := json.Unmarshal(resposta, &a); err != nil {
 		t.Fatal(err)
 	}
+
 	if err := json.Unmarshal(evento, &b); err != nil {
 		t.Fatal(err)
 	}
 
 	ja, _ := json.Marshal(a)
+
 	jb, _ := json.Marshal(b)
 	if string(ja) != string(jb) {
 		t.Fatalf("resposta e evento diferentes:\nresposta: %s\nevento:   %s", ja, jb)

@@ -11,17 +11,17 @@ import (
 	"syscall"
 	"time"
 
-	"github/manoelmarquesfor/flowtime/internal/auth"
-	"github/manoelmarquesfor/flowtime/internal/colaborador"
-	"github/manoelmarquesfor/flowtime/internal/config"
-	"github/manoelmarquesfor/flowtime/internal/database"
-	"github/manoelmarquesfor/flowtime/internal/feriado"
-	"github/manoelmarquesfor/flowtime/internal/helpauth"
-	"github/manoelmarquesfor/flowtime/internal/middleware"
-	"github/manoelmarquesfor/flowtime/internal/ponto"
-	"github/manoelmarquesfor/flowtime/internal/relatorio"
-	"github/manoelmarquesfor/flowtime/internal/usuario"
-	"github/manoelmarquesfor/flowtime/web"
+	"github.com/manoelmarquesfor/flowtime/internal/auth"
+	"github.com/manoelmarquesfor/flowtime/internal/colaborador"
+	"github.com/manoelmarquesfor/flowtime/internal/config"
+	"github.com/manoelmarquesfor/flowtime/internal/database"
+	"github.com/manoelmarquesfor/flowtime/internal/feriado"
+	"github.com/manoelmarquesfor/flowtime/internal/helpauth"
+	"github.com/manoelmarquesfor/flowtime/internal/middleware"
+	"github.com/manoelmarquesfor/flowtime/internal/ponto"
+	"github.com/manoelmarquesfor/flowtime/internal/relatorio"
+	"github.com/manoelmarquesfor/flowtime/internal/usuario"
+	"github.com/manoelmarquesfor/flowtime/web"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/jmoiron/sqlx"
@@ -46,7 +46,8 @@ func main() {
 		log.Fatal(err)
 	}
 
-	srv := setupServer(config)
+	srv, database := setupServer(config)
+	defer database.Close()
 
 	go func() {
 		log.Printf("Server is running on port %d \n", config.Server.Port)
@@ -70,13 +71,10 @@ func main() {
 		return
 	}
 
-	<-ctx.Done()
-	log.Println("Server shutdown")
-
 	log.Println("server exiting")
 }
 
-func setupServer(config *config.Config) *http.Server {
+func setupServer(config *config.Config) (*http.Server, *sqlx.DB) {
 	database, err := database.Setup(config)
 	if err != nil {
 		log.Fatal(err)
@@ -93,7 +91,7 @@ func setupServer(config *config.Config) *http.Server {
 
 	router.Route("/api", func(api chi.Router) {
 		setupHealthCheckRouter(api, database)
-		setupRouterAuth(api, database, validateSessaoMiddleware, config.Sessao)
+		setupRouterAuth(api, database, validateSessaoMiddleware, config)
 		setupRouterUsuario(api, database, validateSessaoMiddleware)
 		setupRouterFeriado(api, database, validateSessaoMiddleware)
 		setupRouterColaborador(api, database, validateSessaoMiddleware)
@@ -106,19 +104,23 @@ func setupServer(config *config.Config) *http.Server {
 		ReadHeaderTimeout: HEADERTIMEOUT,
 		WriteTimeout:      HEADERTIMEOUT,
 	}
+	srv.RegisterOnShutdown(pontoBroker.Encerrar)
 
-	return srv
+	return srv, database
 }
 
 func setupRouterAuth(
 	router chi.Router,
 	database *sqlx.DB,
 	validateSessaoMiddleware *middleware.ValidateSessaoMiddleware,
-	configSessao config.Sessao,
+	config *config.Config,
 ) {
 	authRepository := auth.NewRepository(database)
 	authService := auth.NewService(authRepository)
-	authHandler := auth.NewHandler(authService, configSessao.Duracao())
+	authHandler := auth.NewHandler(authService, config.Sessao, auth.LimiteLogin{
+		PorEmail: config.Server.LoginTentativasPorMinutoEmail,
+		PorIP:    config.Server.LoginTentativasPorMinutoIP,
+	})
 
 	authHandler.RegisterRoutes(router, validateSessaoMiddleware)
 }
@@ -205,9 +207,17 @@ func healthcheck() int {
 		return 1
 	}
 
-	client := http.Client{Timeout: timeoutHealthcheck}
+	ctx, cancel := context.WithTimeout(context.Background(), timeoutHealthcheck)
+	defer cancel()
 
-	resp, err := client.Get(fmt.Sprintf("http://127.0.0.1:%d/api/health", cfg.Server.Port))
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, fmt.Sprintf("http://127.0.0.1:%d/api/health", cfg.Server.Port), nil)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+
+		return 1
+	}
+
+	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 

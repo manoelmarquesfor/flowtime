@@ -2,31 +2,33 @@ package auth
 
 import (
 	"net/http"
-	"time"
 
-	"github/manoelmarquesfor/flowtime/internal/errs"
-	"github/manoelmarquesfor/flowtime/internal/helpauth"
-	"github/manoelmarquesfor/flowtime/internal/middleware"
-	"github/manoelmarquesfor/flowtime/internal/webutil"
+	"github.com/manoelmarquesfor/flowtime/internal/config"
+	"github.com/manoelmarquesfor/flowtime/internal/errs"
+	"github.com/manoelmarquesfor/flowtime/internal/helpauth"
+	"github.com/manoelmarquesfor/flowtime/internal/middleware"
+	"github.com/manoelmarquesfor/flowtime/internal/webutil"
 
 	"github.com/go-chi/chi/v5"
 )
 
 type Handler struct {
-	service       *Service
-	duracaoSessao time.Duration
+	service *Service
+	sessao  config.Sessao
+	limite  LimiteLogin
 }
 
-func NewHandler(service *Service, duracaoSessao time.Duration) *Handler {
+func NewHandler(service *Service, sessao config.Sessao, limite LimiteLogin) *Handler {
 	return &Handler{
-		service:       service,
-		duracaoSessao: duracaoSessao,
+		service: service,
+		sessao:  sessao,
+		limite:  limite,
 	}
 }
 
 func (h *Handler) RegisterRoutes(router chi.Router, validateSessaoMiddleware *middleware.ValidateSessaoMiddleware) {
 	router.Route("/auth", func(r chi.Router) {
-		r.Post("/login", h.Login)
+		r.With(limitarLogin(h.limite)...).Post("/login", h.Login)
 		r.Delete("/logout", h.Logout)
 		r.With(validateSessaoMiddleware.ValidateCookie).Get("/me", h.Me)
 	})
@@ -49,7 +51,7 @@ func (h *Handler) Login(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	webutil.SetSessionCookie(w, sessionID, h.duracaoSessao)
+	webutil.SetSessionCookie(w, sessionID, h.sessao.Duracao(), h.sessao.CookieSeguro)
 
 	loginResponse := LoginResponse{
 		Detail: "Login efetuado com sucesso",

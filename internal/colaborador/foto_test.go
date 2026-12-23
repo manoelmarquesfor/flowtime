@@ -56,6 +56,7 @@ func TestProcessarFotoRecodificaEmJPEGComFundoBranco(t *testing.T) {
 
 		r, g, b, _ := img.At(5, 5).RGBA()
 		branco := color.White
+
 		br, bg, bb, _ := branco.RGBA()
 		if r>>8 < br>>8-5 || g>>8 < bg>>8-5 || b>>8 < bb>>8-5 {
 			t.Fatalf("área transparente deveria ficar branca, veio %d %d %d", r>>8, g>>8, b>>8)

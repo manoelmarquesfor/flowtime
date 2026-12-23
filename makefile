@@ -4,7 +4,7 @@ PATH_MIGRATION := ./internal/database/migrations
 APP_NAME := flowtime
 
 
-.PHONY: help download create-migration app linter build deploy deploy-build deploy-start deploy-stop deploy-restart deploy-logs
+.PHONY: help download create-migration app test linter vulncheck build deploy deploy-build deploy-start deploy-stop deploy-restart deploy-logs
 
 help:
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-16s\033[0m %s\n", $$1, $$2}'
@@ -22,9 +22,15 @@ app: ## Roda a aplicação
 	@echo "Running the application..."
 	@go run cmd/server/main.go
 
-linter: ## Roda o linter
+test: ## Roda os testes
+	@go test -race -cover ./...
+
+linter: ## Roda o linter (golangci-lint v2)
 	@echo "Running linter..."
 	@golangci-lint run
+
+vulncheck: ## Procura vulnerabilidades conhecidas no código e nas dependências
+	@go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
 
 
 BUILD_DIR := ./build
