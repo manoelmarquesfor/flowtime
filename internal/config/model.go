@@ -14,8 +14,10 @@ type Database struct {
 }
 
 type Server struct {
-	Port            int `toml:"port"`
-	ShutdownTimeout int `toml:"shutdown_timeout"`
+	Port                          int `toml:"port"`
+	ShutdownTimeout               int `toml:"shutdown_timeout"`
+	LoginTentativasPorMinutoEmail int `toml:"login_tentativas_por_minuto_email"`
+	LoginTentativasPorMinutoIP    int `toml:"login_tentativas_por_minuto_ip"`
 }
 
 type Sessao struct {

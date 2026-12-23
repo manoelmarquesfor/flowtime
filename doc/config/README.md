@@ -18,6 +18,8 @@ name="flowtime.db"
 [server]
 port=8000
 shutdown_timeout=2
+login_tentativas_por_minuto_email=5
+login_tentativas_por_minuto_ip=20
 
 [sessao]
 duracao_horas=24
@@ -72,6 +74,10 @@ fim="17:00"
 |---|---|---|
 | `port` | número | Porta HTTP do servidor. O healthcheck do container lê a mesma porta. No container, ajuste também o mapeamento `ports` do `compose.yml`, que hoje é `8000:8000`. |
 | `shutdown_timeout` | número | Segundos que o servidor espera, no máximo, as requisições em andamento terminarem ao ser desligado. Sem requisições em andamento, ele desliga na hora. As conexões das telas de ponto (SSE) são fechadas logo no início, para não segurar o desligamento. |
+| `login_tentativas_por_minuto_email` | número | Obrigatório, no mínimo 1. Tentativas de login por minuto para o mesmo email, vindas de qualquer IP. Veja [doc/auth](../auth/README.md#limite-de-tentativas). |
+| `login_tentativas_por_minuto_ip` | número | Obrigatório, no mínimo 1. Tentativas de login por minuto vindas do mesmo IP, com qualquer email. |
+
+Com `login_tentativas_por_minuto_email` ou `login_tentativas_por_minuto_ip` ausente ou menor que 1, o servidor não sobe e informa o erro, por exemplo `config.toml [server]: login_tentativas_por_minuto_email deve ser no mínimo 1`.
 
 ### `[sessao]`
 

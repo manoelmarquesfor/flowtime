@@ -6,6 +6,26 @@ import (
 	"time"
 )
 
+func TestServerValidar(t *testing.T) {
+	casos := []struct {
+		email, ip int
+		valido    bool
+	}{
+		{5, 20, true},
+		{1, 1, true},
+		{0, 20, false},
+		{5, 0, false},
+		{-1, 20, false},
+	}
+
+	for _, c := range casos {
+		err := Server{LoginTentativasPorMinutoEmail: c.email, LoginTentativasPorMinutoIP: c.ip}.validar()
+		if c.valido != (err == nil) {
+			t.Fatalf("email=%d ip=%d: esperava válido=%v, veio %v", c.email, c.ip, c.valido, err)
+		}
+	}
+}
+
 func TestSessaoValidar(t *testing.T) {
 	casos := map[int]bool{0: false, -1: false, 1: true, 24: true, 720: true, 721: false}
 

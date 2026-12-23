@@ -44,6 +44,10 @@ func LoadConfig() (*Config, error) {
 		return nil, ErrFalhaCarregarConfig
 	}
 
+	if err := cfg.Server.validar(); err != nil {
+		return nil, fmt.Errorf("config.toml [server]: %w", err)
+	}
+
 	if err := cfg.Sessao.validar(); err != nil {
 		return nil, fmt.Errorf("config.toml [sessao]: %w", err)
 	}
@@ -53,6 +57,18 @@ func LoadConfig() (*Config, error) {
 	}
 
 	return &cfg, nil
+}
+
+func (s Server) validar() error {
+	if s.LoginTentativasPorMinutoEmail < 1 {
+		return errors.New("login_tentativas_por_minuto_email deve ser no mínimo 1")
+	}
+
+	if s.LoginTentativasPorMinutoIP < 1 {
+		return errors.New("login_tentativas_por_minuto_ip deve ser no mínimo 1")
+	}
+
+	return nil
 }
 
 func (s Sessao) validar() error {

@@ -10,6 +10,17 @@ Regras de login, sessão e logout do Flowtime.
 - Usuário inativo não entra e recebe "Usuário inativo". Essa mensagem só aparece quando a senha está correta.
 - No login, o servidor cria uma sessão nova e a envia em um cookie.
 
+### Limite de tentativas
+
+- O login tem limite de tentativas por minuto, contado de duas formas ao mesmo tempo:
+  - **por email:** tentativas com o mesmo email, vindas de qualquer IP. Padrão: 5. O email é comparado sem diferenciar maiúsculas e espaços nas pontas.
+  - **por IP:** tentativas vindas do mesmo IP, com qualquer email. Padrão: 20.
+- Conta toda tentativa, com a senha certa ou errada.
+- Passado o limite, a resposta é 429 com "Muitas tentativas de login. Aguarde 1 minuto e tente novamente." e o cabeçalho `Retry-After` em segundos. A tela de login mostra essa mensagem.
+- Os limites ficam em `login_tentativas_por_minuto_email` e `login_tentativas_por_minuto_ip`, na seção `[server]` do `config.toml`. Veja [doc/config](../config/README.md).
+- O IP é o da conexão. Cabeçalhos como `X-Forwarded-For` são ignorados, porque o cliente pode escrever o que quiser neles. Atrás de um proxy, todos os acessos chegam com o IP do proxy e dividem o mesmo limite por IP.
+- As contagens ficam na memória do servidor e zeram quando ele reinicia.
+
 ## Sessão
 
 - Cada usuário tem **uma sessão por vez**: um novo login, em outro navegador ou aparelho, encerra a sessão anterior. Não há várias sessões simultâneas por decisão do projeto.
@@ -79,10 +90,11 @@ Há exemplos de requisição na coleção do Bruno, em [`doc/http/auth`](../http
 |---|---|
 | [`internal/auth/service.go`](../../internal/auth/service.go) | Regras de login e logout |
 | [`internal/auth/handler.go`](../../internal/auth/handler.go) | Rotas HTTP |
+| [`internal/auth/limite.go`](../../internal/auth/limite.go) | Limite de tentativas de login |
 | [`internal/auth/repository.go`](../../internal/auth/repository.go) | Gravação e remoção da sessão |
 | [`internal/middleware/validate_sessao.go`](../../internal/middleware/validate_sessao.go) | Validação da sessão em toda rota protegida |
 | [`internal/webutil/cookie.go`](../../internal/webutil/cookie.go) | Cookie de sessão |
-| [`internal/config/config.go`](../../internal/config/config.go) | Leitura e validação de `duracao_horas` |
+| [`internal/config/config.go`](../../internal/config/config.go) | Leitura e validação de `duracao_horas`, `cookie_seguro` e dos limites de login |
 | [`internal/database/migrations/20261222140000_usuario_dt_login.sql`](../../internal/database/migrations/20261222140000_usuario_dt_login.sql) | Coluna `dt_login` |
 | [`web/pages/login.html`](../../web/pages/login.html) | Tela de login |
 | [`web/assets/utils.js`](../../web/assets/utils.js) | `checkAuth`, `exigirAdmin` e o redirecionamento em caso de 401 |
