@@ -7,6 +7,7 @@ shutdown_timeout=2
 
 [sessao]
 duracao_horas=24
+cookie_seguro=false
 
 [ponto]
 fuso="America/Fortaleza"

@@ -21,6 +21,7 @@ Regras de login, sessão e logout do Flowtime.
 | `HttpOnly` | Sim. O JavaScript da página não consegue ler o cookie. |
 | `SameSite` | `Lax` |
 | `Path` | `/` |
+| `Secure` | Vem de `cookie_seguro` da seção `[sessao]` do `config.toml` (padrão: desligado). Ligue quando o sistema estiver atrás de HTTPS. |
 | Validade | `duracao_horas` da seção `[sessao]` do `config.toml` (padrão: 24 horas), conferida também no servidor. Veja [doc/config](../config/README.md). |
 
 - Toda rota protegida confere, nesta ordem:

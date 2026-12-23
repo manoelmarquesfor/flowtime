@@ -117,7 +117,7 @@ func setupRouterAuth(
 ) {
 	authRepository := auth.NewRepository(database)
 	authService := auth.NewService(authRepository)
-	authHandler := auth.NewHandler(authService, configSessao.Duracao())
+	authHandler := auth.NewHandler(authService, configSessao)
 
 	authHandler.RegisterRoutes(router, validateSessaoMiddleware)
 }

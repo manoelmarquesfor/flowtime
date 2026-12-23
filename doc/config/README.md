@@ -21,6 +21,7 @@ shutdown_timeout=2
 
 [sessao]
 duracao_horas=24
+cookie_seguro=false
 
 [ponto]
 fuso="America/Fortaleza"
@@ -77,6 +78,7 @@ fim="17:00"
 | Campo | Tipo | Regra | O que faz |
 |---|---|---|---|
 | `duracao_horas` | número | Obrigatório, de 1 a 720 | Horas que o login vale. O mesmo valor define a validade do cookie e a checagem no servidor. Veja [doc/auth](../auth/README.md#sessão). |
+| `cookie_seguro` | `true` ou `false` | Opcional, padrão `false` | Liga o atributo `Secure` do cookie de sessão: o navegador só envia o cookie por HTTPS. Ligue quando o sistema estiver atrás de HTTPS. Com `true` e acesso por HTTP, o login não funciona, porque o navegador não guarda o cookie. |
 
 Com `duracao_horas` ausente ou fora do intervalo, o servidor não sobe e informa o erro, por exemplo `config.toml [sessao]: duracao_horas deve estar entre 1 e 720`.
 

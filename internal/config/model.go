@@ -19,7 +19,8 @@ type Server struct {
 }
 
 type Sessao struct {
-	DuracaoHoras int `toml:"duracao_horas"`
+	DuracaoHoras int  `toml:"duracao_horas"`
+	CookieSeguro bool `toml:"cookie_seguro"`
 }
 
 func (s Sessao) Duracao() time.Duration {
