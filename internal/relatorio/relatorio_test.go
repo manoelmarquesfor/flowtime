@@ -36,6 +36,7 @@ func TestDiasDoPeriodoIncluiOsDoisExtremos(t *testing.T) {
 	if len(dias) != len(esperado) {
 		t.Fatalf("esperava %v, veio %v", esperado, dias)
 	}
+
 	for i := range esperado {
 		if dias[i] != esperado[i] {
 			t.Fatalf("esperava %v, veio %v", esperado, dias)
@@ -47,6 +48,7 @@ func TestDiaDaSemana(t *testing.T) {
 	if d := diaDaSemana("2026-12-22"); d != "terça-feira" {
 		t.Fatalf("22/12/2026 é terça-feira, veio %s", d)
 	}
+
 	if d := diaDaSemana("2026-12-27"); d != "domingo" {
 		t.Fatalf("27/12/2026 é domingo, veio %s", d)
 	}

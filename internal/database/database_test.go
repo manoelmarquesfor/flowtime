@@ -14,6 +14,7 @@ func TestConectAplicaPragmasEmCadaConexao(t *testing.T) {
 	defer db.Close()
 
 	db.SetMaxOpenConns(3)
+
 	ctx := context.Background()
 
 	// Segura conexões diferentes do pool ao mesmo tempo, para não testar sempre a mesma.
@@ -24,14 +25,19 @@ func TestConectAplicaPragmasEmCadaConexao(t *testing.T) {
 		}
 		defer conn.Close()
 
-		var foreignKeys, busyTimeout int
-		var journalMode string
+		var (
+			foreignKeys, busyTimeout int
+			journalMode              string
+		)
+
 		if err := conn.GetContext(ctx, &foreignKeys, "PRAGMA foreign_keys"); err != nil {
 			t.Fatal(err)
 		}
+
 		if err := conn.GetContext(ctx, &busyTimeout, "PRAGMA busy_timeout"); err != nil {
 			t.Fatal(err)
 		}
+
 		if err := conn.GetContext(ctx, &journalMode, "PRAGMA journal_mode"); err != nil {
 			t.Fatal(err)
 		}

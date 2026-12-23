@@ -64,6 +64,7 @@ func (s *Service) getAll(
 
 	if ativo != "" {
 		var err error
+
 		ativoBool, err = strconv.ParseBool(ativo)
 		if err != nil {
 			return result, errs.NewValidationError("Erro ao converter parâmetro 'ativo' para booleano")
@@ -160,6 +161,7 @@ func (s *Service) delete(
 	if err != nil {
 		return err
 	}
+
 	if temRegistro {
 		return errs.NewEntidadeError("Usuário com registros no relatório de ponto não pode ser excluído, apenas inativado")
 	}

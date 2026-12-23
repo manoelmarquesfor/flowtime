@@ -104,6 +104,7 @@ func TestPontoValidar(t *testing.T) {
 			if c.valido && err != nil {
 				t.Fatalf("esperava válido, veio erro: %v", err)
 			}
+
 			if !c.valido && err == nil {
 				t.Fatal("esperava erro, veio válido")
 			}
@@ -116,6 +117,7 @@ func TestPontoValidarCarregaFuso(t *testing.T) {
 	if err := p.validar(); err != nil {
 		t.Fatal(err)
 	}
+
 	if p.Local == nil || p.Local.String() != "America/Fortaleza" {
 		t.Fatalf("fuso não carregado: %v", p.Local)
 	}
@@ -130,12 +132,15 @@ func TestJornadaTurnoDoDia(t *testing.T) {
 	if turno := p.Jornada.TurnoDoDia(time.Monday); turno == nil || turno.Duracao() != 9*time.Hour {
 		t.Fatalf("segunda de 08:00 às 17:00 deveria durar 9h, veio %+v", turno)
 	}
+
 	if turno := p.Jornada.TurnoDoDia(time.Saturday); turno == nil || turno.Duracao() != 4*time.Hour {
 		t.Fatalf("sábado de 08:00 às 12:00 deveria durar 4h, veio %+v", turno)
 	}
+
 	if turno := p.Jornada.TurnoDoDia(time.Sunday); turno != nil {
 		t.Fatalf("domingo não tem turno, veio %+v", turno)
 	}
+
 	if p.Jornada.Tolerancia() != 10*time.Minute {
 		t.Fatalf("tolerância deveria ser 10min, veio %v", p.Jornada.Tolerancia())
 	}

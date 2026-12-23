@@ -12,7 +12,7 @@ type ColaboradorResumo struct {
 	Nome string    `json:"nome" db:"nome"`
 }
 
-type colaboradorRelatorio struct {
+type ColaboradorRelatorio struct {
 	ID        uuid.UUID `db:"id"`
 	Nome      string    `db:"nome"`
 	Setor     string    `db:"setor"`
@@ -20,7 +20,7 @@ type colaboradorRelatorio struct {
 	DtCriacao string    `db:"dt_criacao"`
 }
 
-type batidaRelatorio struct {
+type BatidaRelatorio struct {
 	ColaboradorID uuid.UUID `db:"colaborador_id"`
 	Data          string    `db:"data"`
 	DataHora      string    `db:"data_hora"`
@@ -33,7 +33,7 @@ type UsuarioResumo struct {
 }
 
 // diaAjustado é uma linha do ponto_dia. O usuário que a criou é o responsável pelo dia.
-type diaAjustado struct {
+type DiaAjustado struct {
 	ColaboradorID    uuid.UUID      `db:"colaborador_id"`
 	Data             string         `db:"data"`
 	Status           sql.NullString `db:"status"`
@@ -44,7 +44,7 @@ type diaAjustado struct {
 	Alterado         bool           `db:"alterado"`
 }
 
-func (d diaAjustado) responsavel() *UsuarioResumo {
+func (d DiaAjustado) responsavel() *UsuarioResumo {
 	return &UsuarioResumo{ID: d.UsuarioID, Nome: d.ResponsavelNome, Ativo: d.ResponsavelAtivo}
 }
 
@@ -112,10 +112,12 @@ func (a AjusteRequest) normalizar() AjusteRequest {
 		if v == nil {
 			return nil
 		}
+
 		texto := strings.TrimSpace(*v)
 		if texto == "" {
 			return nil
 		}
+
 		return &texto
 	}
 

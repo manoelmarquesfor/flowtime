@@ -26,7 +26,9 @@ func newValidator() *validator.Validate {
 
 	translator, _ = uni.GetTranslator(ptBr.Locale())
 
-	pt_br_translations.RegisterDefaultTranslations(val, translator)
+	if err := pt_br_translations.RegisterDefaultTranslations(val, translator); err != nil {
+		panic("validator: tradução pt_BR: " + err.Error())
+	}
 
 	val.RegisterTagNameFunc(func(field reflect.StructField) string {
 		// mudando o nome do campo na mensagem de erro para o nome do campo json
@@ -49,6 +51,7 @@ func tratarErroValidacao(err error) error {
 	errValidator := &validator.ValidationErrors{}
 	if errors.As(err, errValidator) {
 		vErr := (*errValidator)[0]
+
 		return errs.NewValidationError(vErr.Translate(translator))
 	}
 

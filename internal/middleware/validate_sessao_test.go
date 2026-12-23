@@ -26,6 +26,7 @@ func TestValidateCookieRecusaSessaoVencida(t *testing.T) {
 	}
 
 	const duracao = 24 * time.Hour
+
 	m := NewValidateSessaoMiddleware(helpauth.NewRepository(db), duracao)
 	protegida := m.ValidateCookie(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.WriteHeader(http.StatusOK)
@@ -54,8 +55,9 @@ func TestValidateCookieRecusaSessaoVencida(t *testing.T) {
 				t.Fatalf("caso %d: %v", i, err)
 			}
 
-			req := httptest.NewRequest(http.MethodGet, "/", nil)
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
 			req.AddCookie(&http.Cookie{Name: webutil.SessionCookieName, Value: sessao.String()})
+
 			rec := httptest.NewRecorder()
 
 			protegida.ServeHTTP(rec, req)

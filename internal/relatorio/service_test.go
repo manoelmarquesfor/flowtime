@@ -40,6 +40,7 @@ func novoCenario(t *testing.T) cenario {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	t.Cleanup(func() { db.Close() })
 
 	if err := database.Migrate(db.DB); err != nil {
@@ -50,7 +51,8 @@ func novoCenario(t *testing.T) cenario {
 
 	exec := func(query string, args ...any) {
 		t.Helper()
-		if _, err := db.Exec(query, args...); err != nil {
+
+		if _, err := db.ExecContext(t.Context(), query, args...); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -91,6 +93,7 @@ func (c cenario) contar(t *testing.T, query string, args ...any) int {
 
 func porData(registros []Registro, colaborador uuid.UUID) map[string]Registro {
 	m := map[string]Registro{}
+
 	for _, r := range registros {
 		if r.Colaborador.ID == colaborador {
 			m[r.Data] = r
@@ -122,6 +125,7 @@ func TestPeriodoListaTodosOsDiasComHorarios(t *testing.T) {
 
 	dia := porData(registros, c.maria)["2026-12-22"]
 	horarios := []string{valor(dia.Entrada1), valor(dia.Saida1), valor(dia.Entrada2), valor(dia.Saida2), valor(dia.Entrada3), valor(dia.Saida3)}
+
 	esperado := []string{"08:00:12", "12:00:00", "13:00:00", "17:30:45", "<nulo>", "<nulo>"}
 	for i := range esperado {
 		if horarios[i] != esperado[i] {
@@ -226,6 +230,7 @@ func TestAjustarDia(t *testing.T) {
 	if _, err := c.service.ajustarDia(ctx, admin, c.maria.String(), "2026-12-20", AjusteRequest{}); err != nil {
 		t.Fatal(err)
 	}
+
 	if n := c.contar(t, `SELECT COUNT(*) FROM ponto_dia WHERE data = '2026-12-20'`); n != 0 {
 		t.Fatalf("ajuste vazio num dia livre não deveria gravar nada, veio %d", n)
 	}
@@ -241,12 +246,14 @@ func TestAjustarDiaSoOResponsavelAltera(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if primeiro.Alterado {
 		t.Fatal("o primeiro preenchimento não é alteração")
 	}
 
 	for _, outro := range []helpauth.UsuarioAutenticado{outroAdmin, master} {
 		_, err := c.service.ajustarDia(ctx, outro, maria, dia, AjusteRequest{Status: texto(StatusFalta)})
+
 		var errEntidade *errs.EntidadeError
 		if !errors.As(err, &errEntidade) || !strings.Contains(err.Error(), "Ana") {
 			t.Fatalf("%s não pode alterar o dia preenchido por Ana: veio %v", outro.Nome, err)
@@ -257,6 +264,7 @@ func TestAjustarDiaSoOResponsavelAltera(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Ana pode alterar o próprio preenchimento: %v", err)
 	}
+
 	if !segundo.Alterado {
 		t.Fatal("mudar o dia depois do preenchimento deveria marcar alterado")
 	}
@@ -279,6 +287,7 @@ func TestAjustarDiaSoOResponsavelAltera(t *testing.T) {
 		StatusNovo     *string   `db:"status_novo"`
 		ObservacaoNovo *string   `db:"observacao_novo"`
 	}
+
 	err = c.db.Select(&historico, `SELECT usuario_id, acao, status_anterior, status_novo, observacao_novo FROM ponto_ajuste ORDER BY rowid`)
 	if err != nil {
 		t.Fatal(err)
@@ -287,9 +296,11 @@ func TestAjustarDiaSoOResponsavelAltera(t *testing.T) {
 	if len(historico) != 2 {
 		t.Fatalf("esperava 2 alterações no histórico (as recusadas e a repetida não entram), veio %d", len(historico))
 	}
+
 	if h := historico[0]; h.UsuarioID != admin.ID || h.Acao != AcaoAjuste || h.StatusAnterior != nil || valor(h.StatusNovo) != StatusFolga {
 		t.Fatalf("primeira alteração inesperada: %+v", h)
 	}
+
 	if h := historico[1]; valor(h.StatusAnterior) != StatusFolga || valor(h.StatusNovo) != StatusAtestado || valor(h.ObservacaoNovo) != "Consulta" {
 		t.Fatalf("segunda alteração inesperada: %+v", h)
 	}
@@ -305,7 +316,7 @@ func TestAjustarDiaMasterAlteraQuandoResponsavelInativo(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	if _, err := c.db.Exec(`UPDATE usuario SET ativo = 0 WHERE id = ?`, admin.ID); err != nil {
+	if _, err := c.db.ExecContext(t.Context(), `UPDATE usuario SET ativo = 0 WHERE id = ?`, admin.ID); err != nil {
 		t.Fatal(err)
 	}
 
@@ -317,6 +328,7 @@ func TestAjustarDiaMasterAlteraQuandoResponsavelInativo(t *testing.T) {
 	if err != nil {
 		t.Fatalf("master pode alterar o dia de responsável inativo: %v", err)
 	}
+
 	if resposta.Responsavel == nil || resposta.Responsavel.ID != admin.ID || resposta.Responsavel.Ativo {
 		t.Fatalf("o responsável continua sendo Ana, inativa: %+v", resposta.Responsavel)
 	}
@@ -324,14 +336,16 @@ func TestAjustarDiaMasterAlteraQuandoResponsavelInativo(t *testing.T) {
 	if n := c.contar(t, `SELECT COUNT(*) FROM ponto_dia WHERE status = ? AND usuario_id = ?`, StatusFalta, admin.ID); n != 1 {
 		t.Fatalf("o dia deveria estar com Falta e Ana como responsável, veio %d", n)
 	}
+
 	if n := c.contar(t, `SELECT COUNT(*) FROM ponto_ajuste WHERE usuario_id = ? AND status_anterior = ? AND status_novo = ?`, master.ID, StatusFolga, StatusFalta); n != 1 {
 		t.Fatalf("a alteração do master deveria estar no histórico, veio %d", n)
 	}
 
 	// Com Ana ativa de novo, o master volta a não poder alterar.
-	if _, err := c.db.Exec(`UPDATE usuario SET ativo = 1 WHERE id = ?`, admin.ID); err != nil {
+	if _, err := c.db.ExecContext(t.Context(), `UPDATE usuario SET ativo = 1 WHERE id = ?`, admin.ID); err != nil {
 		t.Fatal(err)
 	}
+
 	if _, err := c.service.ajustarDia(ctx, master, maria, dia, AjusteRequest{Status: texto(StatusFolga)}); err == nil {
 		t.Fatal("com a responsável ativa, nem o master altera")
 	}
@@ -374,6 +388,7 @@ func TestGerarPreenchimento(t *testing.T) {
 		if got := valor(dias[data].Status); got != status {
 			t.Fatalf("%s: esperava %s, veio %s", data, status, got)
 		}
+
 		if dias[data].Alterado {
 			t.Fatalf("%s: dia só preenchido não deveria aparecer como alterado", data)
 		}
@@ -411,6 +426,7 @@ func TestColaboradoresDevolveSoIDENome(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	if len(ativos) != 1 || ativos[0].Nome != "Maria" {
 		t.Fatalf("esperava só Maria entre os ativos, veio %+v", ativos)
 	}

@@ -207,9 +207,17 @@ func healthcheck() int {
 		return 1
 	}
 
-	client := http.Client{Timeout: timeoutHealthcheck}
+	ctx, cancel := context.WithTimeout(context.Background(), timeoutHealthcheck)
+	defer cancel()
 
-	resp, err := client.Get(fmt.Sprintf("http://127.0.0.1:%d/api/health", cfg.Server.Port))
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, fmt.Sprintf("http://127.0.0.1:%d/api/health", cfg.Server.Port), nil)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+
+		return 1
+	}
+
+	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 

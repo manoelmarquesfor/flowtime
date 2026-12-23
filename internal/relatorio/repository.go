@@ -34,8 +34,8 @@ func (r *Repository) ColaboradoresResumo(ctx context.Context, ativo bool) ([]Col
 // substr: a data de criação foi gravada com hora e fuso; o relatório só precisa do dia.
 const selectColaborador = `SELECT id, nome, setor, ativo, substr(dt_criacao, 1, 10) AS dt_criacao FROM colaboradores`
 
-func (r *Repository) Colaboradores(ctx context.Context, ativo bool) ([]colaboradorRelatorio, error) {
-	var colaboradores []colaboradorRelatorio
+func (r *Repository) Colaboradores(ctx context.Context, ativo bool) ([]ColaboradorRelatorio, error) {
+	var colaboradores []ColaboradorRelatorio
 
 	if err := r.db.SelectContext(ctx, &colaboradores, selectColaborador+` WHERE ativo = ? ORDER BY nome`, ativo); err != nil {
 		return nil, errs.NewRepositoryError("Erro ao buscar colaboradores: " + err.Error())
@@ -44,8 +44,8 @@ func (r *Repository) Colaboradores(ctx context.Context, ativo bool) ([]colaborad
 	return colaboradores, nil
 }
 
-func (r *Repository) Colaborador(ctx context.Context, id uuid.UUID) (colaboradorRelatorio, error) {
-	var colaborador colaboradorRelatorio
+func (r *Repository) Colaborador(ctx context.Context, id uuid.UUID) (ColaboradorRelatorio, error) {
+	var colaborador ColaboradorRelatorio
 
 	err := r.db.GetContext(ctx, &colaborador, selectColaborador+` WHERE id = ?`, id)
 	if err != nil {
@@ -59,8 +59,8 @@ func (r *Repository) Colaborador(ctx context.Context, id uuid.UUID) (colaborador
 	return colaborador, nil
 }
 
-func (r *Repository) Batidas(ctx context.Context, inicio, fim string) ([]batidaRelatorio, error) {
-	var batidas []batidaRelatorio
+func (r *Repository) Batidas(ctx context.Context, inicio, fim string) ([]BatidaRelatorio, error) {
+	var batidas []BatidaRelatorio
 
 	query := `
 		SELECT colaborador_id, data, data_hora FROM batida
@@ -81,8 +81,8 @@ const selectDiaAjustado = `
 		(SELECT COUNT(*) FROM ponto_ajuste a WHERE a.colaborador_id = p.colaborador_id AND a.data = p.data) > 1 AS alterado
 	FROM ponto_dia p JOIN usuario u ON u.id = p.usuario_id`
 
-func (r *Repository) DiasAjustados(ctx context.Context, inicio, fim string) ([]diaAjustado, error) {
-	var dias []diaAjustado
+func (r *Repository) DiasAjustados(ctx context.Context, inicio, fim string) ([]DiaAjustado, error) {
+	var dias []DiaAjustado
 
 	if err := r.db.SelectContext(ctx, &dias, selectDiaAjustado+` WHERE p.data BETWEEN ? AND ?`, inicio, fim); err != nil {
 		return nil, errs.NewRepositoryError("Erro ao buscar ajustes: " + err.Error())
@@ -123,8 +123,8 @@ func (r *Repository) IniciarTransacao(ctx context.Context) (*sqlx.Tx, error) {
 }
 
 // DiaAjustado devolve false quando o dia ainda não foi preenchido por ninguém.
-func (r *Repository) DiaAjustado(ctx context.Context, tx *sqlx.Tx, colaboradorID uuid.UUID, data string) (diaAjustado, bool, error) {
-	var dia diaAjustado
+func (r *Repository) DiaAjustado(ctx context.Context, tx *sqlx.Tx, colaboradorID uuid.UUID, data string) (DiaAjustado, bool, error) {
+	var dia DiaAjustado
 
 	err := tx.GetContext(ctx, &dia, selectDiaAjustado+` WHERE p.colaborador_id = ? AND p.data = ?`, colaboradorID, data)
 	if err != nil {
@@ -183,6 +183,7 @@ func (r *Repository) Preencher(ctx context.Context, ajustes []ajusteDia) (int, e
 		ON CONFLICT DO NOTHING`
 
 	gravados := 0
+
 	for _, a := range ajustes {
 		result, err := tx.ExecContext(ctx, query, a.ColaboradorID, a.Data, a.StatusNovo, a.UsuarioID, a.DtAlteracao)
 		if err != nil {
@@ -193,6 +194,7 @@ func (r *Repository) Preencher(ctx context.Context, ajustes []ajusteDia) (int, e
 		if err != nil {
 			return 0, errs.NewRepositoryError("Erro ao conferir o preenchimento: " + err.Error())
 		}
+
 		if linhas == 0 {
 			continue
 		}
@@ -200,6 +202,7 @@ func (r *Repository) Preencher(ctx context.Context, ajustes []ajusteDia) (int, e
 		if err := r.RegistrarAjuste(ctx, tx, a); err != nil {
 			return 0, err
 		}
+
 		gravados++
 	}
 

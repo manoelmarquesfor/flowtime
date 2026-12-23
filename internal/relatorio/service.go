@@ -53,7 +53,7 @@ func (s *Service) periodo(ctx context.Context, inicio, fim, idColaborador, ativo
 // periodoMontado guarda, além das linhas, o que a planilha precisa e a tela não: setor e nome dos feriados.
 type periodoMontado struct {
 	registros     []Registro
-	colaboradores []colaboradorRelatorio
+	colaboradores []ColaboradorRelatorio
 	feriados      map[string]string
 }
 
@@ -94,10 +94,10 @@ func (s *Service) montarPeriodo(ctx context.Context, inicio, fim, idColaborador,
 }
 
 func (s *Service) montarRegistros(
-	colaboradores []colaboradorRelatorio,
+	colaboradores []ColaboradorRelatorio,
 	dias []string,
-	batidas []batidaRelatorio,
-	ajustes []diaAjustado,
+	batidas []BatidaRelatorio,
+	ajustes []DiaAjustado,
 	feriados map[string]string,
 ) ([]Registro, error) {
 	type chave struct {
@@ -106,6 +106,7 @@ func (s *Service) montarRegistros(
 	}
 
 	horarios := map[chave][]time.Time{}
+
 	for _, b := range batidas {
 		hora, err := time.Parse(time.RFC3339, b.DataHora)
 		if err != nil {
@@ -118,12 +119,13 @@ func (s *Service) montarRegistros(
 
 	hoje := s.agora().In(s.local).Format(formatoDataBanco)
 
-	ajustados := map[chave]diaAjustado{}
+	ajustados := map[chave]DiaAjustado{}
 	for _, a := range ajustes {
 		ajustados[chave{a.ColaboradorID, a.Data}] = a
 	}
 
 	registros := []Registro{}
+
 	for _, c := range colaboradores {
 		for _, dia := range dias {
 			// Dias antes do cadastro do colaborador não entram no relatório.
@@ -268,6 +270,7 @@ func (s *Service) ajustarDia(
 	if err := s.repository.RegistrarAjuste(ctx, tx, ajuste); err != nil {
 		return AjusteResponse{}, err
 	}
+
 	resposta.Alterado = existe
 
 	if err := tx.Commit(); err != nil {
@@ -279,7 +282,7 @@ func (s *Service) ajustarDia(
 
 // podeAlterarDia: só o responsável altera o dia. A exceção é o master, quando o responsável está inativo,
 // para o dia não ficar travado sem ninguém que possa corrigi-lo.
-func podeAlterarDia(dia diaAjustado, usuario helpauth.UsuarioAutenticado) bool {
+func podeAlterarDia(dia DiaAjustado, usuario helpauth.UsuarioAutenticado) bool {
 	if dia.UsuarioID == usuario.ID {
 		return true
 	}
@@ -306,6 +309,7 @@ func (s *Service) gerarPreenchimento(
 	if err != nil {
 		return PreenchimentoResponse{}, err
 	}
+
 	if len(colaboradores) == 1 && !colaboradores[0].Ativo {
 		return PreenchimentoResponse{}, errs.NewValidationError("Colaborador inativo")
 	}
@@ -331,6 +335,7 @@ func (s *Service) gerarPreenchimento(
 	hoje := agora.Format(formatoDataBanco)
 
 	var dias []ajusteDia
+
 	for _, c := range colaboradores {
 		for _, dia := range diasDoPeriodo(dataInicio, dataFim) {
 			if dia < c.DtCriacao || comBatida[c.ID.String()+dia] {
@@ -365,7 +370,7 @@ func (s *Service) gerarPreenchimento(
 }
 
 // colaboradoresDoFiltro devolve um colaborador, quando o id é informado, ou todos com a situação pedida.
-func (s *Service) colaboradoresDoFiltro(ctx context.Context, idColaborador, ativo string) ([]colaboradorRelatorio, error) {
+func (s *Service) colaboradoresDoFiltro(ctx context.Context, idColaborador, ativo string) ([]ColaboradorRelatorio, error) {
 	if idColaborador != "" {
 		colaboradorID, err := uuid.Parse(idColaborador)
 		if err != nil {
@@ -377,7 +382,7 @@ func (s *Service) colaboradoresDoFiltro(ctx context.Context, idColaborador, ativ
 			return nil, err
 		}
 
-		return []colaboradorRelatorio{colaborador}, nil
+		return []ColaboradorRelatorio{colaborador}, nil
 	}
 
 	ativoBool, err := lerAtivo(ativo)

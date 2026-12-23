@@ -53,6 +53,7 @@ func processarFoto(fotoBase64 string) ([]byte, error) {
 	if err != nil {
 		return nil, errs.NewValidationError("Foto inválida")
 	}
+
 	if config.Width > dimensaoMaximaFoto || config.Height > dimensaoMaximaFoto {
 		return nil, errs.NewValidationError(fmt.Sprintf("Foto deve ter no máximo %dx%d pixels", dimensaoMaximaFoto, dimensaoMaximaFoto))
 	}

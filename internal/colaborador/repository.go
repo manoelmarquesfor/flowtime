@@ -50,8 +50,10 @@ func (r *Repository) All(ctx context.Context, ativo *bool) ([]ColaboradorReposit
 
 	where := ""
 	args := []interface{}{}
+
 	if ativo != nil {
 		where = "WHERE ativo = ?"
+
 		args = append(args, *ativo)
 	}
 

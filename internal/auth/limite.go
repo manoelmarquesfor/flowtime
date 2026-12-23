@@ -65,6 +65,7 @@ func chavePorEmail(r *http.Request) (string, error) {
 	var login struct {
 		Email string `json:"email"`
 	}
+
 	_ = json.Unmarshal(inicio, &login)
 
 	return strings.ToLower(strings.TrimSpace(login.Email)), nil

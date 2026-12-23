@@ -61,6 +61,7 @@ func (s *Service) getAll(
 
 	if ativo != "" {
 		var err error
+
 		ativoBool, err = strconv.ParseBool(ativo)
 		if err != nil {
 			return result, errs.NewValidationError("Erro ao converter parâmetro 'ativo' para booleano")
@@ -116,12 +117,14 @@ func (s *Service) create(
 	if err != nil {
 		return result, err
 	}
+
 	colaboradorCreate.TemFoto = true
 
 	err = s.repository.Create(ctx, colaboradorCreate, foto)
 	if err != nil {
 		return result, err
 	}
+
 	return colaboradorCreate.toColaborador(), nil
 }
 
