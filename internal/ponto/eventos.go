@@ -17,14 +17,23 @@ type Evento struct {
 }
 
 type Broker struct {
-	mu       sync.Mutex
-	clientes map[chan Evento]struct{}
+	mu        sync.Mutex
+	clientes  map[chan Evento]struct{}
+	encerrado chan struct{}
+	encerrar  sync.Once
 }
 
 func NewBroker() *Broker {
 	return &Broker{
-		clientes: make(map[chan Evento]struct{}),
+		clientes:  make(map[chan Evento]struct{}),
+		encerrado: make(chan struct{}),
 	}
+}
+
+// Encerrar derruba as conexões SSE abertas. Sem isso o shutdown do servidor
+// esperaria o prazo inteiro, porque essas conexões nunca ficam ociosas.
+func (b *Broker) Encerrar() {
+	b.encerrar.Do(func() { close(b.encerrado) })
 }
 
 func (b *Broker) inscrever() chan Evento {

@@ -46,7 +46,8 @@ func main() {
 		log.Fatal(err)
 	}
 
-	srv := setupServer(config)
+	srv, database := setupServer(config)
+	defer database.Close()
 
 	go func() {
 		log.Printf("Server is running on port %d \n", config.Server.Port)
@@ -70,13 +71,10 @@ func main() {
 		return
 	}
 
-	<-ctx.Done()
-	log.Println("Server shutdown")
-
 	log.Println("server exiting")
 }
 
-func setupServer(config *config.Config) *http.Server {
+func setupServer(config *config.Config) (*http.Server, *sqlx.DB) {
 	database, err := database.Setup(config)
 	if err != nil {
 		log.Fatal(err)
@@ -106,8 +104,9 @@ func setupServer(config *config.Config) *http.Server {
 		ReadHeaderTimeout: HEADERTIMEOUT,
 		WriteTimeout:      HEADERTIMEOUT,
 	}
+	srv.RegisterOnShutdown(pontoBroker.Encerrar)
 
-	return srv
+	return srv, database
 }
 
 func setupRouterAuth(

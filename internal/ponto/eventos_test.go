@@ -2,6 +2,7 @@ package ponto
 
 import (
 	"bufio"
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -97,5 +98,34 @@ func TestEventosSobreviveAoWriteTimeout(t *testing.T) {
 		case <-timeout:
 			t.Fatal("o evento não chegou")
 		}
+	}
+}
+
+func TestEventosEncerraNoShutdown(t *testing.T) {
+	broker := NewBroker()
+
+	router := chi.NewRouter()
+	NewHandler(nil, broker).RegisterRoutes(router, nil)
+
+	srv := httptest.NewUnstartedServer(router)
+	srv.Config.RegisterOnShutdown(broker.Encerrar)
+	srv.Start()
+	defer srv.Close()
+
+	resp, err := http.Get(srv.URL + "/ponto/eventos")
+	if err != nil {
+		t.Fatalf("conectar: %v", err)
+	}
+	defer resp.Body.Close()
+
+	if _, err := bufio.NewReader(resp.Body).ReadString('\n'); err != nil {
+		t.Fatalf("ler o retry: %v", err)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+
+	if err := srv.Config.Shutdown(ctx); err != nil {
+		t.Fatalf("shutdown com cliente SSE conectado: %v", err)
 	}
 }

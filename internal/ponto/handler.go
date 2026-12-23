@@ -88,6 +88,9 @@ func (h *Handler) eventos(w http.ResponseWriter, r *http.Request) {
 		case <-r.Context().Done():
 			return
 
+		case <-h.broker.encerrado:
+			return
+
 		case <-ping.C:
 			if !escrever(w, rc, ": ping\n\n") {
 				return

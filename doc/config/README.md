@@ -70,7 +70,7 @@ fim="17:00"
 | Campo | Tipo | O que faz |
 |---|---|---|
 | `port` | número | Porta HTTP do servidor. O healthcheck do container lê a mesma porta. No container, ajuste também o mapeamento `ports` do `compose.yml`, que hoje é `8000:8000`. |
-| `shutdown_timeout` | número | Segundos que o servidor espera as requisições em andamento terminarem ao ser desligado. |
+| `shutdown_timeout` | número | Segundos que o servidor espera, no máximo, as requisições em andamento terminarem ao ser desligado. Sem requisições em andamento, ele desliga na hora. As conexões das telas de ponto (SSE) são fechadas logo no início, para não segurar o desligamento. |
 
 ### `[sessao]`
 
