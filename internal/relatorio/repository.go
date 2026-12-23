@@ -32,7 +32,7 @@ func (r *Repository) ColaboradoresResumo(ctx context.Context, ativo bool) ([]Col
 }
 
 // substr: a data de criação foi gravada com hora e fuso; o relatório só precisa do dia.
-const selectColaborador = `SELECT id, nome, ativo, substr(dt_criacao, 1, 10) AS dt_criacao FROM colaboradores`
+const selectColaborador = `SELECT id, nome, setor, ativo, substr(dt_criacao, 1, 10) AS dt_criacao FROM colaboradores`
 
 func (r *Repository) Colaboradores(ctx context.Context, ativo bool) ([]colaboradorRelatorio, error) {
 	var colaboradores []colaboradorRelatorio
@@ -91,14 +91,23 @@ func (r *Repository) DiasAjustados(ctx context.Context, inicio, fim string) ([]d
 	return dias, nil
 }
 
-func (r *Repository) Feriados(ctx context.Context, inicio, fim string) ([]string, error) {
-	var feriados []string
+// Feriados devolve a descrição de cada feriado do período, pela data AAAA-MM-DD.
+func (r *Repository) Feriados(ctx context.Context, inicio, fim string) (map[string]string, error) {
+	var lista []struct {
+		Data      string `db:"data"`
+		Descricao string `db:"descricao"`
+	}
 
 	// substr devolve texto: sem ele, o driver converte a coluna DATE em time.Time.
-	query := `SELECT substr(data, 1, 10) FROM feriados WHERE data BETWEEN ? AND ?`
+	query := `SELECT substr(data, 1, 10) AS data, descricao FROM feriados WHERE data BETWEEN ? AND ?`
 
-	if err := r.db.SelectContext(ctx, &feriados, query, inicio, fim); err != nil {
+	if err := r.db.SelectContext(ctx, &lista, query, inicio, fim); err != nil {
 		return nil, errs.NewRepositoryError("Erro ao buscar feriados: " + err.Error())
+	}
+
+	feriados := make(map[string]string, len(lista))
+	for _, f := range lista {
+		feriados[f.Data] = f.Descricao
 	}
 
 	return feriados, nil

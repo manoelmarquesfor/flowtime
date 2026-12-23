@@ -45,39 +45,52 @@ func (s *Service) colaboradores(ctx context.Context, ativo string) ([]Colaborado
 }
 
 func (s *Service) periodo(ctx context.Context, inicio, fim, idColaborador, ativo string) ([]Registro, error) {
+	p, err := s.montarPeriodo(ctx, inicio, fim, idColaborador, ativo)
+
+	return p.registros, err
+}
+
+// periodoMontado guarda, além das linhas, o que a planilha precisa e a tela não: setor e nome dos feriados.
+type periodoMontado struct {
+	registros     []Registro
+	colaboradores []colaboradorRelatorio
+	feriados      map[string]string
+}
+
+func (s *Service) montarPeriodo(ctx context.Context, inicio, fim, idColaborador, ativo string) (periodoMontado, error) {
 	dataInicio, dataFim, err := validarPeriodo(inicio, fim)
 	if err != nil {
-		return nil, err
+		return periodoMontado{}, err
 	}
 
 	colaboradores, err := s.colaboradoresDoFiltro(ctx, idColaborador, ativo)
 	if err != nil {
-		return nil, err
+		return periodoMontado{}, err
 	}
 
 	de, ate := dataInicio.Format(formatoDataBanco), dataFim.Format(formatoDataBanco)
 
 	batidas, err := s.repository.Batidas(ctx, de, ate)
 	if err != nil {
-		return nil, err
+		return periodoMontado{}, err
 	}
 
 	ajustes, err := s.repository.DiasAjustados(ctx, de, ate)
 	if err != nil {
-		return nil, err
+		return periodoMontado{}, err
 	}
 
-	feriadosLista, err := s.repository.Feriados(ctx, de, ate)
+	feriados, err := s.repository.Feriados(ctx, de, ate)
 	if err != nil {
-		return nil, err
+		return periodoMontado{}, err
 	}
 
-	feriados := map[string]bool{}
-	for _, f := range feriadosLista {
-		feriados[f] = true
+	registros, err := s.montarRegistros(colaboradores, diasDoPeriodo(dataInicio, dataFim), batidas, ajustes, feriados)
+	if err != nil {
+		return periodoMontado{}, err
 	}
 
-	return s.montarRegistros(colaboradores, diasDoPeriodo(dataInicio, dataFim), batidas, ajustes, feriados)
+	return periodoMontado{registros: registros, colaboradores: colaboradores, feriados: feriados}, nil
 }
 
 func (s *Service) montarRegistros(
@@ -85,7 +98,7 @@ func (s *Service) montarRegistros(
 	dias []string,
 	batidas []batidaRelatorio,
 	ajustes []diaAjustado,
-	feriados map[string]bool,
+	feriados map[string]string,
 ) ([]Registro, error) {
 	type chave struct {
 		colaborador uuid.UUID
@@ -145,7 +158,7 @@ func (s *Service) montarRegistros(
 				Hoje:      hoje,
 				DiaSemana: diaDaSemanaTime(dia),
 				Batidas:   horarios[k],
-				Feriado:   feriados[dia],
+				Feriado:   ehFeriado(feriados, dia),
 				Status:    r.Status,
 			}))
 
@@ -304,7 +317,7 @@ func (s *Service) gerarPreenchimento(
 		return PreenchimentoResponse{}, err
 	}
 
-	feriadosLista, err := s.repository.Feriados(ctx, de, ate)
+	feriados, err := s.repository.Feriados(ctx, de, ate)
 	if err != nil {
 		return PreenchimentoResponse{}, err
 	}
@@ -312,11 +325,6 @@ func (s *Service) gerarPreenchimento(
 	comBatida := map[string]bool{}
 	for _, b := range batidas {
 		comBatida[b.ColaboradorID.String()+b.Data] = true
-	}
-
-	feriados := map[string]bool{}
-	for _, f := range feriadosLista {
-		feriados[f] = true
 	}
 
 	agora := s.agora().In(s.local)
@@ -329,7 +337,7 @@ func (s *Service) gerarPreenchimento(
 				continue
 			}
 
-			status, ok := statusPreenchimento(dia, hoje, feriados[dia])
+			status, ok := statusPreenchimento(dia, hoje, ehFeriado(feriados, dia))
 			if !ok {
 				continue
 			}
@@ -378,6 +386,12 @@ func (s *Service) colaboradoresDoFiltro(ctx context.Context, idColaborador, ativ
 	}
 
 	return s.repository.Colaboradores(ctx, ativoBool)
+}
+
+func ehFeriado(feriados map[string]string, data string) bool {
+	_, ok := feriados[data]
+
+	return ok
 }
 
 func lerAtivo(ativo string) (bool, error) {

@@ -1,6 +1,7 @@
 package relatorio
 
 import (
+	"log"
 	"net/http"
 
 	"github/manoelmarquesfor/flowtime/internal/helpauth"
@@ -44,6 +45,12 @@ func (h *Handler) colaboradores(w http.ResponseWriter, r *http.Request) {
 
 func (h *Handler) periodo(w http.ResponseWriter, r *http.Request) {
 	query := r.URL.Query()
+
+	if query.Get("output") == "excel" {
+		h.excel(w, r)
+
+		return
+	}
 
 	registros, err := h.service.periodo(r.Context(),
 		query.Get("data_inicio"), query.Get("data_fim"), chi.URLParam(r, "id"), query.Get("ativo"))
@@ -101,4 +108,24 @@ func (h *Handler) gerarPreenchimento(w http.ResponseWriter, r *http.Request) {
 	}
 
 	webutil.Response(w, http.StatusOK, resultado)
+}
+
+func (h *Handler) excel(w http.ResponseWriter, r *http.Request) {
+	query := r.URL.Query()
+
+	planilha, err := h.service.excel(r.Context(),
+		query.Get("data_inicio"), query.Get("data_fim"), chi.URLParam(r, "id"), query.Get("ativo"))
+	if err != nil {
+		webutil.ResponseError(w, err)
+
+		return
+	}
+
+	w.Header().Set("Content-Type", ConteudoXLSX)
+	w.Header().Set("Content-Disposition", `attachment; filename="`+planilha.Nome+`"`)
+	w.WriteHeader(http.StatusOK)
+
+	if _, err := w.Write(planilha.Conteudo); err != nil {
+		log.Println("Erro ao enviar a planilha: " + err.Error())
+	}
 }

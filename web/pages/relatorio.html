@@ -229,7 +229,6 @@
 
     <script src="/assets/utils.js"></script>
     <script>
-        const API_BASE = window.location.origin;
 
         const dataInicioInput = document.getElementById('dataInicio');
         const dataFimInput = document.getElementById('dataFim');
@@ -255,6 +254,8 @@
         ];
 
         let gerandoPreenchimento = false;
+        let temRegistros = false;
+        let baixandoExcel = false;
 
         // Consultar exige período e colaborador (ou "Todos"); gerar o preenchimento exige só o período.
         function atualizarBotoesFiltro() {
@@ -266,14 +267,14 @@
             consultarBtn.title = consultarBtn.disabled ? 'Preencha o período e o colaborador' : '';
             gerarBtn.disabled = gerandoPreenchimento || !periodo;
             gerarBtn.title = periodo ? '' : 'Preencha o período';
+
+            const downloadBtn = document.getElementById('downloadBtn');
+            downloadBtn.disabled = baixandoExcel || !periodo || !temRegistros;
+            downloadBtn.title = periodo && temRegistros ? '' : 'Consulte um período com registros';
         }
 
         // ── Init ─────────────────────────────────────────────────────────────────
         async function init() {
-            const downloadBtn = document.getElementById('downloadBtn');
-            downloadBtn.disabled = true;
-            downloadBtn.title = 'Em breve';
-
             const usuario = await getUsuarioLogado();
             if (!usuario) {
                 window.location.href = '/login';
@@ -415,13 +416,15 @@
                 renderResults(data, dataInicio, dataFim);
             } catch (error) {
                 resultsContainer.innerHTML = '<div class="empty-state">Erro ao carregar dados</div>';
-                document.getElementById('downloadBtn').disabled = true;
+                temRegistros = false;
+                atualizarBotoesFiltro();
             }
         }
 
         // ── Render table ──────────────────────────────────────────────────────────
         function renderResults(records, dataInicio, dataFim) {
-            const downloadBtn = document.getElementById('downloadBtn');
+            temRegistros = records.length > 0;
+            atualizarBotoesFiltro();
 
             if (!records.length) {
                 resultsContainer.innerHTML = `
@@ -430,7 +433,6 @@
                     <div>Nenhum registro encontrado</div>
                     <div style="font-size: 0.85rem; color: var(--muted); margin-top: 6px;">Período: ${dataInicio} até ${dataFim}</div>
                 </div>`;
-                downloadBtn.disabled = true;
                 return;
             }
 
@@ -747,21 +749,25 @@
         // ── Excel download ────────────────────────────────────────────────────────
         async function downloadRelatorioExcel() {
             const downloadBtn = document.getElementById('downloadBtn');
-            downloadBtn.disabled = true;
+            baixandoExcel = true;
+            atualizarBotoesFiltro();
             downloadBtn.innerHTML = '⏳ Baixando...';
             try {
                 const dataInicio = convertDateFormat(dataInicioInput.value);
                 const dataFim = convertDateFormat(dataFimInput.value);
-                let url = selectedCollaboratorId && selectedCollaboratorId !== 'todos'
-                    ? `${API_BASE}/relatorios/periodo/colaborador/${selectedCollaboratorId}?data_inicio=${dataInicio}&data_fim=${dataFim}&output=excel`
-                    : `${API_BASE}/relatorios/periodo?data_inicio=${dataInicio}&data_fim=${dataFim}&output=excel`;
+                const url = selectedCollaboratorId && selectedCollaboratorId !== 'todos'
+                    ? `/relatorios/periodo/colaborador/${encodeURIComponent(selectedCollaboratorId)}?data_inicio=${dataInicio}&data_fim=${dataFim}&output=excel`
+                    : `/relatorios/periodo?data_inicio=${dataInicio}&data_fim=${dataFim}&ativo=${ativoStatus}&output=excel`;
 
-                const res = await fetch(url);
-                if (!res.ok) throw new Error(`Erro HTTP ${res.status}`);
+                const res = await rawFetch(url);
+                if (!res.ok) {
+                    const erro = await res.json().catch(() => ({}));
+                    throw new Error(erro.detail || `Erro HTTP ${res.status}`);
+                }
 
                 const cd = res.headers.get('content-disposition') || '';
                 const match = cd.match(/filename="?([^"]+)"?/);
-                const fileName = match ? match[1] : 'relatorio_pontos.xlsx';
+                const fileName = match ? match[1] : 'relatorio_ponto.xlsx';
 
                 const blob = await res.blob();
                 const a = document.createElement('a');
@@ -774,10 +780,11 @@
 
                 showToast('Download concluído!', 'success');
             } catch (error) {
-                showToast('Erro ao fazer download do Excel', 'error');
+                showToast(error.message || 'Erro ao fazer download do Excel', 'error');
             } finally {
-                downloadBtn.disabled = false;
+                baixandoExcel = false;
                 downloadBtn.innerHTML = '📥 Baixar Excel';
+                atualizarBotoesFiltro();
             }
         }
 

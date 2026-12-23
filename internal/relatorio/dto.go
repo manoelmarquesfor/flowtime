@@ -15,6 +15,7 @@ type ColaboradorResumo struct {
 type colaboradorRelatorio struct {
 	ID        uuid.UUID `db:"id"`
 	Nome      string    `db:"nome"`
+	Setor     string    `db:"setor"`
 	Ativo     bool      `db:"ativo"`
 	DtCriacao string    `db:"dt_criacao"`
 }
