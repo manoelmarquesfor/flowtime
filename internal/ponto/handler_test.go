@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github/manoelmarquesfor/flowtime/internal/config"
+	"github.com/manoelmarquesfor/flowtime/internal/config"
 
 	"github.com/go-chi/chi/v5"
 )

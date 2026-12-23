@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github/manoelmarquesfor/flowtime/internal/database"
-	"github/manoelmarquesfor/flowtime/internal/helpauth"
-	"github/manoelmarquesfor/flowtime/internal/webutil"
+	"github.com/manoelmarquesfor/flowtime/internal/database"
+	"github.com/manoelmarquesfor/flowtime/internal/helpauth"
+	"github.com/manoelmarquesfor/flowtime/internal/webutil"
 
 	"github.com/google/uuid"
 )

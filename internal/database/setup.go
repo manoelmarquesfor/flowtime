@@ -3,8 +3,8 @@ package database
 import (
 	"path"
 
-	"github/manoelmarquesfor/flowtime/internal/config"
-	"github/manoelmarquesfor/flowtime/internal/constantes"
+	"github.com/manoelmarquesfor/flowtime/internal/config"
+	"github.com/manoelmarquesfor/flowtime/internal/constantes"
 
 	"github.com/jmoiron/sqlx"
 )

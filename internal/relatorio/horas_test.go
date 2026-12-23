@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github/manoelmarquesfor/flowtime/internal/config"
+	"github.com/manoelmarquesfor/flowtime/internal/config"
 )
 
 // jornadaTeste: segunda a sexta das 08:00 às 17:00 (9h), sábado das 08:00 às 12:00 (4h), domingo sem turno.

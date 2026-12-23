@@ -7,10 +7,10 @@ import (
 	"time"
 	"unicode/utf8"
 
-	"github/manoelmarquesfor/flowtime/internal/config"
-	"github/manoelmarquesfor/flowtime/internal/constantes"
-	"github/manoelmarquesfor/flowtime/internal/errs"
-	"github/manoelmarquesfor/flowtime/internal/helpauth"
+	"github.com/manoelmarquesfor/flowtime/internal/config"
+	"github.com/manoelmarquesfor/flowtime/internal/constantes"
+	"github.com/manoelmarquesfor/flowtime/internal/errs"
+	"github.com/manoelmarquesfor/flowtime/internal/helpauth"
 
 	"github.com/google/uuid"
 )

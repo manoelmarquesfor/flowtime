@@ -9,9 +9,9 @@ import (
 	"testing"
 	"time"
 
-	"github/manoelmarquesfor/flowtime/internal/config"
-	"github/manoelmarquesfor/flowtime/internal/database"
-	"github/manoelmarquesfor/flowtime/internal/errs"
+	"github.com/manoelmarquesfor/flowtime/internal/config"
+	"github.com/manoelmarquesfor/flowtime/internal/database"
+	"github.com/manoelmarquesfor/flowtime/internal/errs"
 
 	"github.com/google/uuid"
 	"github.com/jmoiron/sqlx"

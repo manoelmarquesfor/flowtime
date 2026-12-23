@@ -5,7 +5,7 @@ import (
 	"database/sql"
 	"errors"
 
-	"github/manoelmarquesfor/flowtime/internal/errs"
+	"github.com/manoelmarquesfor/flowtime/internal/errs"
 
 	"github.com/google/uuid"
 	"github.com/jmoiron/sqlx"

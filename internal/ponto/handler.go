@@ -7,9 +7,9 @@ import (
 	"net/http"
 	"time"
 
-	"github/manoelmarquesfor/flowtime/internal/config"
-	"github/manoelmarquesfor/flowtime/internal/errs"
-	"github/manoelmarquesfor/flowtime/internal/webutil"
+	"github.com/manoelmarquesfor/flowtime/internal/config"
+	"github.com/manoelmarquesfor/flowtime/internal/errs"
+	"github.com/manoelmarquesfor/flowtime/internal/webutil"
 
 	"github.com/go-chi/chi/v5"
 )

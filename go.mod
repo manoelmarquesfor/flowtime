@@ -1,4 +1,4 @@
-module github/manoelmarquesfor/flowtime
+module github.com/manoelmarquesfor/flowtime
 
 go 1.27
 

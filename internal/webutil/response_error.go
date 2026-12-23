@@ -5,7 +5,7 @@ import (
 	"log"
 	"net/http"
 
-	"github/manoelmarquesfor/flowtime/internal/errs"
+	"github.com/manoelmarquesfor/flowtime/internal/errs"
 )
 
 func ResponseError(writer http.ResponseWriter, erro error) {

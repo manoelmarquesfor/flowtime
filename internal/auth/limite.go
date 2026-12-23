@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github/manoelmarquesfor/flowtime/internal/webutil"
+	"github.com/manoelmarquesfor/flowtime/internal/webutil"
 
 	"github.com/go-chi/httprate"
 )

@@ -9,7 +9,7 @@ import (
 	"reflect"
 	"strings"
 
-	"github/manoelmarquesfor/flowtime/internal/errs"
+	"github.com/manoelmarquesfor/flowtime/internal/errs"
 )
 
 const (

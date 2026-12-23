@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github/manoelmarquesfor/flowtime/internal/errs"
+	"github.com/manoelmarquesfor/flowtime/internal/errs"
 )
 
 const (

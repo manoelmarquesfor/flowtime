@@ -3,11 +3,11 @@ package auth
 import (
 	"net/http"
 
-	"github/manoelmarquesfor/flowtime/internal/config"
-	"github/manoelmarquesfor/flowtime/internal/errs"
-	"github/manoelmarquesfor/flowtime/internal/helpauth"
-	"github/manoelmarquesfor/flowtime/internal/middleware"
-	"github/manoelmarquesfor/flowtime/internal/webutil"
+	"github.com/manoelmarquesfor/flowtime/internal/config"
+	"github.com/manoelmarquesfor/flowtime/internal/errs"
+	"github.com/manoelmarquesfor/flowtime/internal/helpauth"
+	"github.com/manoelmarquesfor/flowtime/internal/middleware"
+	"github.com/manoelmarquesfor/flowtime/internal/webutil"
 
 	"github.com/go-chi/chi/v5"
 )

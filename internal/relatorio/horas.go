@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"time"
 
-	"github/manoelmarquesfor/flowtime/internal/config"
+	"github.com/manoelmarquesfor/flowtime/internal/config"
 )
 
 // statusAbonados zeram a jornada esperada do dia: não há horas faltantes, e o que for trabalhado é hora extra.

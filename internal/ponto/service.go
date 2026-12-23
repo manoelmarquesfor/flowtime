@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"github/manoelmarquesfor/flowtime/internal/config"
-	"github/manoelmarquesfor/flowtime/internal/errs"
+	"github.com/manoelmarquesfor/flowtime/internal/config"
+	"github.com/manoelmarquesfor/flowtime/internal/errs"
 )
 
 type Service struct {
