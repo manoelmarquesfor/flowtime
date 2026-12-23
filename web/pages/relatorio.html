@@ -84,6 +84,19 @@
             opacity: 1;
         }
 
+        .horas-extras {
+            color: var(--accent);
+        }
+
+        .horas-faltantes {
+            color: var(--danger);
+        }
+
+        .horas-pendente {
+            color: var(--warning);
+            cursor: help;
+        }
+
         .observacao-input {
             min-width: 160px;
             padding: 6px 10px;
@@ -429,12 +442,17 @@
                 { label: 'Data', key: 'data', cls: 'col-center' },
                 { label: 'Dia', key: 'dia_semana', cls: 'col-center' },
                 { label: 'Status', key: 'status', cls: 'col-center' },
+                { label: 'Início turno', key: 'turno_inicio', cls: 'col-center' },
+                { label: 'Fim turno', key: 'turno_fim', cls: 'col-center' },
                 { label: 'Entrada 1', key: 'entrada1', cls: 'col-center' },
                 { label: 'Saída 1', key: 'saida1', cls: 'col-center' },
                 { label: 'Entrada 2', key: 'entrada2', cls: 'col-center' },
                 { label: 'Saída 2', key: 'saida2', cls: 'col-center' },
                 { label: 'Entrada 3', key: 'entrada3', cls: 'col-center' },
                 { label: 'Saída 3', key: 'saida3', cls: 'col-center' },
+                { label: 'Trabalhadas', key: 'horas_trabalhadas', cls: 'col-center' },
+                { label: 'Extras', key: 'horas_extras', cls: 'col-center' },
+                { label: 'Faltantes', key: 'horas_faltantes', cls: 'col-center' },
                 { label: 'Observação', key: 'observacao', cls: '' },
             ];
 
@@ -534,8 +552,11 @@
             mostrarAlterado();
 
             const salvar = async (status, observacao) => {
+                const statusMudou = (status || null) !== (record.status || null);
                 await salvarPonto(record, status, observacao);
                 mostrarAlterado();
+                // Folga, férias, atestado e feriado mudam a jornada esperada do dia.
+                if (statusMudou) await recalcularHoras(record, atualizarHoras);
             };
             const selStatus = document.createElement('select');
 
@@ -565,6 +586,16 @@
             tdStatus.appendChild(iconeAlterado);
             tr.appendChild(tdStatus);
 
+            const novaCelula = (cls) => {
+                const td = document.createElement('td');
+                td.className = cls;
+                return td;
+            };
+            const tdTurnoInicio = novaCelula('col-time');
+            const tdTurnoFim = novaCelula('col-time');
+            tr.appendChild(tdTurnoInicio);
+            tr.appendChild(tdTurnoFim);
+
             const horarCells = [
                 { text: record.entrada1 ? formatTime(record.entrada1) : '-' },
                 { text: record.saida1 ? formatTime(record.saida1) : '-' },
@@ -579,6 +610,26 @@
                 td.textContent = text;
                 tr.appendChild(td);
             });
+
+            const tdTrabalhadas = novaCelula('col-time');
+            const tdExtras = novaCelula('col-time col-text');
+            const tdFaltantes = novaCelula('col-time');
+            tr.appendChild(tdTrabalhadas);
+            tr.appendChild(tdExtras);
+            tr.appendChild(tdFaltantes);
+
+            function atualizarHoras() {
+                tdTurnoInicio.textContent = record.turno_inicio || '-';
+                tdTurnoFim.textContent = record.turno_fim || '-';
+                tdTrabalhadas.textContent = record.pendente ? 'Pendente' : (record.horas_trabalhadas || '-');
+                tdTrabalhadas.classList.toggle('horas-pendente', record.pendente);
+                tdTrabalhadas.title = record.pendente ? 'Falta uma batida de saída' : '';
+                tdExtras.textContent = record.horas_extras ? `${record.horas_extras} (${record.percentual_extra}%)` : '-';
+                tdExtras.classList.toggle('horas-extras', Boolean(record.horas_extras));
+                tdFaltantes.textContent = record.horas_faltantes || '-';
+                tdFaltantes.classList.toggle('horas-faltantes', Boolean(record.horas_faltantes));
+            }
+            atualizarHoras();
 
             const tdObs = document.createElement('td');
             tdObs.title = responsavelTitulo;
@@ -607,6 +658,21 @@
             tr.appendChild(tdObs);
 
             return tr;
+        }
+
+        const CAMPOS_HORAS = ['turno_inicio', 'turno_fim', 'horas_trabalhadas', 'horas_extras', 'percentual_extra', 'horas_faltantes', 'pendente'];
+
+        // Busca de novo só o dia do registro, para não recarregar a tabela inteira.
+        async function recalcularHoras(record, atualizarHoras) {
+            const [ano, mes, dia] = record.data.split('-');
+            const data = `${dia}/${mes}/${ano}`;
+            try {
+                const dias = await apiFetch(`/relatorios/periodo/colaborador/${encodeURIComponent(record.colaborador.id)}?data_inicio=${data}&data_fim=${data}`);
+                if (!dias?.length) return;
+                CAMPOS_HORAS.forEach(campo => { record[campo] = dias[0][campo]; });
+                atualizarHoras();
+            } catch (error) {
+            }
         }
 
         // ── Save ─────────────────────────────────────────────────────────────────

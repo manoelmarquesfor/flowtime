@@ -71,12 +71,14 @@ func diasDoPeriodo(inicio, fim time.Time) []string {
 }
 
 func diaDaSemana(data string) string {
-	d, err := time.Parse(formatoDataBanco, data)
-	if err != nil {
-		return ""
-	}
+	return diasDaSemana[diaDaSemanaTime(data)]
+}
 
-	return diasDaSemana[d.Weekday()]
+// diaDaSemanaTime recebe datas montadas por diasDoPeriodo, sempre válidas.
+func diaDaSemanaTime(data string) time.Weekday {
+	d, _ := time.Parse(formatoDataBanco, data)
+
+	return d.Weekday()
 }
 
 // statusPreenchimento decide o status de um dia sem batida e sem ajuste, nesta ordem de prioridade:

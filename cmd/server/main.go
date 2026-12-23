@@ -174,7 +174,7 @@ func setupRouterRelatorio(
 	configPonto config.Ponto,
 ) {
 	relatorioRepository := relatorio.NewRepository(database)
-	relatorioService := relatorio.NewService(relatorioRepository, configPonto.Local)
+	relatorioService := relatorio.NewService(relatorioRepository, configPonto)
 	relatorioHandler := relatorio.NewHandler(relatorioService)
 
 	relatorioHandler.RegisterRoutes(router, validateSessaoMiddleware)

@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github/manoelmarquesfor/flowtime/internal/config"
 	"github/manoelmarquesfor/flowtime/internal/database"
 	"github/manoelmarquesfor/flowtime/internal/errs"
 	"github/manoelmarquesfor/flowtime/internal/helpauth"
@@ -71,7 +72,7 @@ func novoCenario(t *testing.T) cenario {
 		t.Fatal(err)
 	}
 
-	c.service = NewService(NewRepository(db), local)
+	c.service = NewService(NewRepository(db), config.Ponto{Local: local, Jornada: jornadaTeste})
 	c.service.agora = func() time.Time { return time.Date(2026, 12, 23, 10, 0, 0, 0, local) }
 
 	return c
@@ -130,6 +131,19 @@ func TestPeriodoListaTodosOsDiasComHorarios(t *testing.T) {
 
 	if dia.DiaSemana != "terça-feira" || dia.Status != nil || dia.Observacao != nil {
 		t.Fatalf("22/12 inesperado: %+v", dia)
+	}
+
+	// 08:00–12:00 e 13:00–17:30 dão 8h30, contra a jornada de 9h: faltam 30 minutos.
+	if valor(dia.TurnoInicio) != "08:00" || valor(dia.TurnoFim) != "17:00" ||
+		valor(dia.Trabalhadas) != "08:30" || valor(dia.Faltantes) != "00:30" || dia.Extras != nil {
+		t.Fatalf("horas de 22/12 inesperadas: turno %s-%s, trabalhadas %s, faltantes %s, extras %s",
+			valor(dia.TurnoInicio), valor(dia.TurnoFim), valor(dia.Trabalhadas), valor(dia.Faltantes), valor(dia.Extras))
+	}
+
+	// 25/12 é feriado (Natal, da migration): sem jornada esperada e sem falta.
+	natal := porData(registros, c.maria)["2026-12-25"]
+	if natal.TurnoInicio != nil || natal.Faltantes != nil {
+		t.Fatalf("feriado não deveria ter turno nem falta: %+v", natal)
 	}
 }
 

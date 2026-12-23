@@ -7,6 +7,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github/manoelmarquesfor/flowtime/internal/config"
 	"github/manoelmarquesfor/flowtime/internal/constantes"
 	"github/manoelmarquesfor/flowtime/internal/errs"
 	"github/manoelmarquesfor/flowtime/internal/helpauth"
@@ -19,13 +20,15 @@ const tamanhoMaximoObservacao = 500
 type Service struct {
 	repository *Repository
 	local      *time.Location
+	jornada    config.Jornada
 	agora      func() time.Time
 }
 
-func NewService(repository *Repository, local *time.Location) *Service {
+func NewService(repository *Repository, configPonto config.Ponto) *Service {
 	return &Service{
 		repository: repository,
-		local:      local,
+		local:      configPonto.Local,
+		jornada:    configPonto.Jornada,
 		agora:      time.Now,
 	}
 }
@@ -64,7 +67,17 @@ func (s *Service) periodo(ctx context.Context, inicio, fim, idColaborador, ativo
 		return nil, err
 	}
 
-	return s.montarRegistros(colaboradores, diasDoPeriodo(dataInicio, dataFim), batidas, ajustes)
+	feriadosLista, err := s.repository.Feriados(ctx, de, ate)
+	if err != nil {
+		return nil, err
+	}
+
+	feriados := map[string]bool{}
+	for _, f := range feriadosLista {
+		feriados[f] = true
+	}
+
+	return s.montarRegistros(colaboradores, diasDoPeriodo(dataInicio, dataFim), batidas, ajustes, feriados)
 }
 
 func (s *Service) montarRegistros(
@@ -72,13 +85,14 @@ func (s *Service) montarRegistros(
 	dias []string,
 	batidas []batidaRelatorio,
 	ajustes []diaAjustado,
+	feriados map[string]bool,
 ) ([]Registro, error) {
 	type chave struct {
 		colaborador uuid.UUID
 		data        string
 	}
 
-	horarios := map[chave][]string{}
+	horarios := map[chave][]time.Time{}
 	for _, b := range batidas {
 		hora, err := time.Parse(time.RFC3339, b.DataHora)
 		if err != nil {
@@ -86,8 +100,10 @@ func (s *Service) montarRegistros(
 		}
 
 		k := chave{b.ColaboradorID, b.Data}
-		horarios[k] = append(horarios[k], hora.In(s.local).Format(formatoHora))
+		horarios[k] = append(horarios[k], hora.In(s.local))
 	}
+
+	hoje := s.agora().In(s.local).Format(formatoDataBanco)
 
 	ajustados := map[chave]diaAjustado{}
 	for _, a := range ajustes {
@@ -119,9 +135,19 @@ func (s *Service) montarRegistros(
 			campos := r.horarios()
 			for i, hora := range horarios[k] {
 				if i < len(campos) {
-					*campos[i] = &hora
+					texto := hora.Format(formatoHora)
+					*campos[i] = &texto
 				}
 			}
+
+			r.aplicarHoras(calcularHoras(s.jornada, diaParaCalculo{
+				Data:      dia,
+				Hoje:      hoje,
+				DiaSemana: diaDaSemanaTime(dia),
+				Batidas:   horarios[k],
+				Feriado:   feriados[dia],
+				Status:    r.Status,
+			}))
 
 			registros = append(registros, r)
 		}

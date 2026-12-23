@@ -76,6 +76,24 @@ type Registro struct {
 	Saida2      *string           `json:"saida2"`
 	Entrada3    *string           `json:"entrada3"`
 	Saida3      *string           `json:"saida3"`
+
+	TurnoInicio     *string `json:"turno_inicio"`
+	TurnoFim        *string `json:"turno_fim"`
+	Trabalhadas     *string `json:"horas_trabalhadas"`
+	Extras          *string `json:"horas_extras"`
+	PercentualExtra *int    `json:"percentual_extra"`
+	Faltantes       *string `json:"horas_faltantes"`
+	Pendente        bool    `json:"pendente"`
+}
+
+func (r *Registro) aplicarHoras(h horasDoDia) {
+	r.TurnoInicio = h.TurnoInicio
+	r.TurnoFim = h.TurnoFim
+	r.Trabalhadas = h.Trabalhadas
+	r.Extras = h.Extras
+	r.PercentualExtra = h.PercentualExtra
+	r.Faltantes = h.Faltantes
+	r.Pendente = h.Pendente
 }
 
 func (r *Registro) horarios() []**string {
