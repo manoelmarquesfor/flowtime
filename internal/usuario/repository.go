@@ -36,6 +36,21 @@ func (r *Repository) UsuarioDelete(ctx context.Context, userID uuid.UUID) error 
 	return nil
 }
 
+// UsuarioTemRegistroPonto diz se o usuário aparece como responsável ou no histórico do relatório de ponto.
+func (r *Repository) UsuarioTemRegistroPonto(ctx context.Context, userID uuid.UUID) (bool, error) {
+	var existe bool
+
+	query := `
+		SELECT EXISTS (SELECT 1 FROM ponto_dia WHERE usuario_id = ?)
+			OR EXISTS (SELECT 1 FROM ponto_ajuste WHERE usuario_id = ?)`
+
+	if err := r.db.GetContext(ctx, &existe, query, userID, userID); err != nil {
+		return false, errs.NewRepositoryError("Erro ao verificar registros de ponto do usuário: " + err.Error())
+	}
+
+	return existe, nil
+}
+
 func NewRepository(db *sqlx.DB) *Repository {
 	return &Repository{
 		db: db,

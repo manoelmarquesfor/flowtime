@@ -1,0 +1,15 @@
+meta {
+  name: Colaboradores do filtro
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{url}}/api/relatorios/colaboradores?ativo=true
+  body: none
+  auth: none
+}
+
+params:query {
+  ativo: true
+}

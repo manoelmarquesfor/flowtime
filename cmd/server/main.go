@@ -19,6 +19,7 @@ import (
 	"github/manoelmarquesfor/flowtime/internal/helpauth"
 	"github/manoelmarquesfor/flowtime/internal/middleware"
 	"github/manoelmarquesfor/flowtime/internal/ponto"
+	"github/manoelmarquesfor/flowtime/internal/relatorio"
 	"github/manoelmarquesfor/flowtime/internal/usuario"
 	"github/manoelmarquesfor/flowtime/web"
 
@@ -96,7 +97,8 @@ func setupServer(config *config.Config) *http.Server {
 		setupRouterUsuario(api, database, validateSessaoMiddleware)
 		setupRouterFeriado(api, database, validateSessaoMiddleware)
 		setupRouterColaborador(api, database, validateSessaoMiddleware)
-		setupRouterPonto(api, pontoBroker)
+		setupRouterPonto(api, database, pontoBroker, config.Ponto)
+		setupRouterRelatorio(api, database, validateSessaoMiddleware, config.Ponto)
 	})
 	srv := &http.Server{
 		Addr:              fmt.Sprintf(":%d", config.Server.Port),
@@ -157,10 +159,25 @@ func setupRouterColaborador(
 	colaboradorHandler.RegisterRoutes(router, validateSessaoMiddleware)
 }
 
-func setupRouterPonto(router chi.Router, broker *ponto.Broker) {
-	pontoHandler := ponto.NewHandler(broker)
+func setupRouterPonto(router chi.Router, database *sqlx.DB, broker *ponto.Broker, configPonto config.Ponto) {
+	pontoRepository := ponto.NewRepository(database)
+	pontoService := ponto.NewService(pontoRepository, configPonto)
+	pontoHandler := ponto.NewHandler(pontoService, broker)
 
-	pontoHandler.RegisterRoutes(router)
+	pontoHandler.RegisterRoutes(router, configPonto.Aparelhos)
+}
+
+func setupRouterRelatorio(
+	router chi.Router,
+	database *sqlx.DB,
+	validateSessaoMiddleware *middleware.ValidateSessaoMiddleware,
+	configPonto config.Ponto,
+) {
+	relatorioRepository := relatorio.NewRepository(database)
+	relatorioService := relatorio.NewService(relatorioRepository, configPonto)
+	relatorioHandler := relatorio.NewHandler(relatorioService)
+
+	relatorioHandler.RegisterRoutes(router, validateSessaoMiddleware)
 }
 
 func setupHealthCheckRouter(router chi.Router, database *sqlx.DB) {

@@ -13,12 +13,11 @@ Como projeto de portfolio, evolui de forma incremental com proximos passos volta
 - Gestao de colaboradores, com foto
 - Cadastro e consulta de feriados
 - Interface web integrada ao backend
-- Tela de ponto por tag NFC, atualizada em tempo real por SSE
-
-## Proximas evolucoes
-
-- Batida de ponto
-- Relatorio em Excel
+- Batida de ponto por tag NFC, com token por aparelho e regras no `config.toml`
+- Tela de ponto atualizada em tempo real por SSE
+- Relatorio de ponto em tela, com ajuste de status e observacao, preenchimento automatico e auditoria
+- Calculo de horas trabalhadas, extras (50% e 100%) e faltantes pela jornada do `config.toml`
+- Exportacao do relatorio para Excel, com formulas que recalculam ao editar a planilha
 
 ## Stack
 
@@ -79,6 +78,8 @@ Na primeira execucao, o banco e criado com um usuario MASTER padrao:
 
 As configuracoes ficam no `config.toml`, na raiz do projeto. Os campos, as regras e como alterar no container estao em [doc/config](doc/config/README.md).
 
+> **Importante:** o token do aparelho de ponto no `config.toml` e um exemplo publico. Troque por um valor aleatorio antes de usar, como explicado em [doc/config](doc/config/README.md#pontoaparelhos).
+
 ### Backup do banco
 
 O SQLite roda em modo WAL: alem de `data/flowtime.db`, existem `flowtime.db-wal` e `flowtime.db-shm`. Copiar so o `.db` com a aplicacao rodando pode gerar um backup incompleto. Pare a aplicacao antes de copiar a pasta `data`, ou gere uma copia consistente com ela rodando:
@@ -99,6 +100,8 @@ sqlite3 data/flowtime.db "VACUUM INTO 'backup.db'"
 - Usuario: /api/usuario/*
 - Colaborador: /api/colaborador/*
 - Feriado: /api/feriado/*
+- Ponto: /api/ponto/*
+- Relatorio: /api/relatorios/*
 - Health: /api/health
 
 ## Testando a API

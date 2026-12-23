@@ -1,0 +1,17 @@
+meta {
+  name: Gerar preenchimento
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{url}}/api/relatorios/gerar-preenchimento?data_inicio=01/12/2026&data_fim=31/12/2026
+  body: none
+  auth: none
+}
+
+params:query {
+  data_inicio: 01/12/2026
+  data_fim: 31/12/2026
+  ~colaborador: 9e0ec4e5-b64e-478f-87d6-27a2a1e8c6c5
+}

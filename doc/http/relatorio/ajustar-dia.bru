@@ -1,0 +1,23 @@
+meta {
+  name: Ajustar dia
+  type: http
+  seq: 4
+}
+
+put {
+  url: {{url}}/api/relatorios/dia/{{colaboradorId}}/{{data}}
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "status": "Atestado",
+    "observacao": "Consulta médica"
+  }
+}
+
+vars:pre-request {
+  colaboradorId: 9e0ec4e5-b64e-478f-87d6-27a2a1e8c6c5
+  data: 2026-12-21
+}

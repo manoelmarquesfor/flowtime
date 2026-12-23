@@ -1,8 +1,8 @@
 // Recebe, por SSE (Server-Sent Events), os eventos das telas de ponto.
 // O servidor envia três eventos (ver internal/ponto/eventos.go):
-//   entidade: {"nome", "imagem", "data_hora"}  batida registrada
-//   detail:   {"detail"}                       aviso ou erro
-//   clear:    {}                               limpa a tela
+//   entidade: {"nome", "imagem", "tipo", "data_hora"}  batida registrada
+//   detail:   {"detail"}                               batida recusada ou erro
+//   clear:    {}                                       limpa a tela
 // O EventSource reconecta sozinho quando a conexão cai.
 
 const IMGS_PATH = "/imgs/";

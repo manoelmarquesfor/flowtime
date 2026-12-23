@@ -42,7 +42,7 @@ func TestEventosSobreviveAoWriteTimeout(t *testing.T) {
 
 	router := chi.NewRouter()
 	router.Use(middleware.Logger) // o mesmo middleware da aplicação, que envolve o ResponseWriter
-	NewHandler(broker).RegisterRoutes(router)
+	NewHandler(nil, broker).RegisterRoutes(router, nil)
 
 	srv := httptest.NewUnstartedServer(router)
 	srv.Config.WriteTimeout = 500 * time.Millisecond
