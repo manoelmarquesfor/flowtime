@@ -1,21 +1,44 @@
-# Security Policy
+# Política de segurança
 
-## Supported Versions
+## Versões suportadas
 
-Use this section to tell people about which versions of your project are
-currently being supported with security updates.
+| Versão | Recebe correções de segurança |
+|---|---|
+| `main` | Sim |
 
-| Version | Supported          |
-| ------- | ------------------ |
-| 5.1.x   | :white_check_mark: |
-| 5.0.x   | :x:                |
-| 4.0.x   | :white_check_mark: |
-| < 4.0   | :x:                |
+Enquanto não houver versão publicada, só a branch `main` recebe correções. Depois da primeira versão, só a última versão publicada recebe correções.
 
-## Reporting a Vulnerability
+## Como reportar uma falha
 
-Use this section to tell people how to report a vulnerability.
+**Não abra uma issue pública** para falhas de segurança: ela fica visível para todos antes da correção.
 
-Tell them where to go, how often they can expect to get an update on a
-reported vulnerability, what to expect if the vulnerability is accepted or
-declined, etc.
+Use o reporte privado do GitHub:
+
+1. Abra a aba **Security** do repositório.
+2. Clique em **Report a vulnerability**.
+
+Ou acesse direto: <https://github.com/manoelmarquesfor/flowtime/security/advisories/new>
+
+Ajuda muito informar:
+
+- o que a falha permite fazer;
+- os passos para reproduzir;
+- a versão ou o commit testado;
+- se possível, uma sugestão de correção.
+
+## O que esperar
+
+- Você recebe uma confirmação de recebimento em até 15 dias.
+- A conversa continua no próprio reporte, que fica privado até a correção.
+- Confirmada a falha, a correção é publicada e o reporte vira um aviso de segurança público, com crédito a quem reportou, se você quiser.
+- Se a falha não for confirmada, você recebe a explicação no reporte.
+
+## Ao instalar
+
+Algumas configurações vêm com valores de exemplo, que são públicos. Antes de usar o Flowtime de verdade:
+
+- troque a senha do usuário administrador inicial, em **Perfil**, logo após subir o sistema;
+- troque o `token` de cada aparelho em `[[ponto.aparelhos]]` no `config.toml`;
+- com o sistema atrás de HTTPS, ligue `cookie_seguro` em `[sessao]` no `config.toml`.
+
+Os detalhes de cada campo estão em [doc/config](doc/config/README.md).
