@@ -24,7 +24,17 @@ const (
 
 	// Igual ao token do config.toml versionado, que é público.
 	tokenExemplo = "troque-este-token-do-aparelho"
+
+	formatoHoraTurno = "15:04"
+
+	// Limites da CLT: tolerância de até 10 minutos por dia (art. 58, §1º), hora extra de no mínimo 50%
+	// (Constituição, art. 7º, XVI) e domingo ou feriado trabalhado pago em dobro.
+	toleranciaMaximaMinutos             = 10
+	percentualMinimoExtra               = 50
+	percentualMinimoExtraDomingoFeriado = 100
 )
+
+var nomesDias = [7]string{"dom", "seg", "ter", "qua", "qui", "sex", "sab"}
 
 var ErrFalhaCarregarConfig = errors.New("falha ao carregar o arquivo de configuração")
 
@@ -101,6 +111,61 @@ func (p *Ponto) validar() error {
 		if a.Token == tokenExemplo {
 			log.Printf("AVISO: o aparelho %q usa o token de exemplo, que é público. Troque no config.toml.", a.Nome)
 		}
+	}
+
+	if err := p.Jornada.validar(); err != nil {
+		return fmt.Errorf("jornada: %w", err)
+	}
+
+	return nil
+}
+
+func (j *Jornada) validar() error {
+	if j.ToleranciaMinutos < 0 || j.ToleranciaMinutos > toleranciaMaximaMinutos {
+		return fmt.Errorf("tolerancia_minutos deve estar entre 0 e %d", toleranciaMaximaMinutos)
+	}
+
+	if j.PercentualExtra < percentualMinimoExtra {
+		return fmt.Errorf("percentual_extra deve ser no mínimo %d", percentualMinimoExtra)
+	}
+
+	if j.PercentualExtraDomingoFeriado < percentualMinimoExtraDomingoFeriado {
+		return fmt.Errorf("percentual_extra_domingo_feriado deve ser no mínimo %d", percentualMinimoExtraDomingoFeriado)
+	}
+
+	algum := false
+	for dia, turno := range j.turnos() {
+		if turno == nil {
+			continue
+		}
+		algum = true
+
+		if err := turno.validar(); err != nil {
+			return fmt.Errorf("%s: %w", nomesDias[dia], err)
+		}
+	}
+
+	if !algum {
+		return errors.New("cadastre o turno de pelo menos um dia, como [ponto.jornada.seg]")
+	}
+
+	return nil
+}
+
+func (t *Turno) validar() error {
+	inicio, err := time.Parse(formatoHoraTurno, t.Inicio)
+	if err != nil {
+		return fmt.Errorf("inicio %q deve estar no formato hh:mm", t.Inicio)
+	}
+
+	fim, err := time.Parse(formatoHoraTurno, t.Fim)
+	if err != nil {
+		return fmt.Errorf("fim %q deve estar no formato hh:mm", t.Fim)
+	}
+
+	// Turno que passa da meia-noite não é suportado: a batida pertence ao dia em que foi feita.
+	if !fim.After(inicio) {
+		return errors.New("fim deve ser depois do inicio, no mesmo dia")
 	}
 
 	return nil
