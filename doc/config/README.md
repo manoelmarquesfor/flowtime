@@ -30,6 +30,31 @@ max_batidas_dia=6
 [[ponto.aparelhos]]
 nome="Leitor da entrada"
 token="troque-este-token-do-aparelho"
+
+[ponto.jornada]
+tolerancia_minutos=10
+percentual_extra=50
+percentual_extra_domingo_feriado=100
+
+[ponto.jornada.seg]
+inicio="08:00"
+fim="17:00"
+
+[ponto.jornada.ter]
+inicio="08:00"
+fim="17:00"
+
+[ponto.jornada.qua]
+inicio="08:00"
+fim="17:00"
+
+[ponto.jornada.qui]
+inicio="08:00"
+fim="17:00"
+
+[ponto.jornada.sex]
+inicio="08:00"
+fim="17:00"
 ```
 
 ## Campos
@@ -77,6 +102,30 @@ Leitores de tag autorizados a registrar ponto. Repita o bloco para cada aparelho
 > **Importante:** o token do `config.toml` versionado é um exemplo público. Antes de usar, troque por um valor aleatório em cada aparelho, por exemplo com `openssl rand -hex 24`, e não suba o arquivo com os tokens reais para um repositório público. Enquanto o token de exemplo estiver em uso, o servidor avisa no log.
 
 Os espaços no início e no fim de `nome` e `token` são removidos antes da validação. Com qualquer campo de `[ponto]` inválido, o servidor não sobe e informa o erro, por exemplo `config.toml [ponto]: max_batidas_dia deve estar entre 1 e 6`.
+
+### `[ponto.jornada]`
+
+Regras do cálculo de horas do relatório. Veja [doc/relatorio](../relatorio/README.md#horas).
+
+| Campo | Tipo | Regra | O que faz |
+|---|---|---|---|
+| `tolerancia_minutos` | número | Obrigatório, de 0 a 10 | Diferença do dia, para mais ou para menos, que não conta como hora extra nem como falta. O máximo é o da CLT (art. 58, §1º). |
+| `percentual_extra` | número | Obrigatório, no mínimo 50 | Adicional da hora extra nos dias que não são domingo nem feriado. 50% é o mínimo da Constituição; convenções coletivas podem pedir mais. |
+| `percentual_extra_domingo_feriado` | número | Obrigatório, no mínimo 100 | Adicional da hora extra no domingo e no feriado, que a CLT paga em dobro. |
+
+### `[ponto.jornada.<dia>]`
+
+Turno de cada dia da semana. Os dias são `seg`, `ter`, `qua`, `qui`, `sex`, `sab` e `dom`. Cadastre só os dias que têm jornada, com pelo menos um.
+
+| Campo | Tipo | Regra | O que faz |
+|---|---|---|---|
+| `inicio` | texto | Obrigatório, `hh:mm` | Hora em que o turno começa |
+| `fim` | texto | Obrigatório, `hh:mm`, depois do `inicio` | Hora em que o turno termina |
+
+- A jornada esperada no dia é `fim` menos `inicio`, sem desconto de intervalo. De 08:00 às 17:00 são 9 horas: um almoço batido no ponto conta como hora a menos.
+- O turno não pode passar da meia-noite, porque a batida pertence ao dia em que foi feita.
+- Dia sem bloco não tem jornada: tudo que for trabalhado nele é hora extra.
+- Sem `[ponto.jornada]` ou com algum campo inválido, o servidor não sobe e informa o erro, por exemplo `config.toml [ponto]: jornada: seg: fim deve ser depois do inicio, no mesmo dia`.
 
 ## Onde fica no código
 

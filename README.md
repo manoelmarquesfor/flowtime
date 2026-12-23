@@ -16,10 +16,8 @@ Como projeto de portfolio, evolui de forma incremental com proximos passos volta
 - Batida de ponto por tag NFC, com token por aparelho e regras no `config.toml`
 - Tela de ponto atualizada em tempo real por SSE
 - Relatorio de ponto em tela, com ajuste de status e observacao, preenchimento automatico e auditoria
-
-## Proximas evolucoes
-
-- Exportacao do relatorio de ponto para Excel
+- Calculo de horas trabalhadas, extras (50% e 100%) e faltantes pela jornada do `config.toml`
+- Exportacao do relatorio para Excel, com formulas que recalculam ao editar a planilha
 
 ## Stack
 

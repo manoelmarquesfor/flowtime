@@ -1,0 +1,18 @@
+meta {
+  name: Período em Excel
+  type: http
+  seq: 6
+}
+
+get {
+  url: {{url}}/api/relatorios/periodo?data_inicio=01/12/2026&data_fim=31/12/2026&ativo=true&output=excel
+  body: none
+  auth: none
+}
+
+params:query {
+  data_inicio: 01/12/2026
+  data_fim: 31/12/2026
+  ativo: true
+  output: excel
+}
